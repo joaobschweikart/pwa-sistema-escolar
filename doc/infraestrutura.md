@@ -4,8 +4,17 @@
 **Acadêmico:** João Vitor Bernardon Schweikart
 **Repositório:** <https://github.com/joaobschweikart/pwa-sistema-escolar>
 
-Este documento descreve a infraestrutura de produção do DEM como ela está **implementada no código**
-deste repositório. Toda a infraestrutura é definida como código: o provisionamento usa AWS CLI
+## 1. Introdução
+
+Este documento é a Entrega 2 da disciplina Práticas Extensionistas IV. A entrega reúne a aplicação web
+responsiva, a versão mobile em PWA e a API REST do Diário Escolar Municipal (DEM), todas publicadas no
+repositório Git da disciplina, e descreve a configuração da infraestrutura em nuvem adotada.
+
+- **Integrante:** João Vitor Bernardon Schweikart
+- **Link do Git da Prática Extensionista IV:** <https://github.com/joaobschweikart/pwa-sistema-escolar>
+- **Infraestrutura escolhida:** nuvem pública Amazon Web Services (AWS)
+
+A infraestrutura de produção é descrita aqui como está **implementada no código** do repositório. Toda a infraestrutura é definida como código: o provisionamento usa AWS CLI
 (`infra/aws/`), os servidores usam Docker Compose (`docker-compose.prod.yml`) e a entrega contínua
 usa GitHub Actions (`.github/workflows/`). Os nomes de recursos seguem a modelagem aprovada
 (`dem-app`, `dem_db`, `dem-backups`).
@@ -15,13 +24,15 @@ usa GitHub Actions (`.github/workflows/`). Os nomes de recursos seguem a modelag
 > **Configuração adotada nesta entrega:** por decisão de custo, o DEM roda numa instância Lightsail
 > **já existente e compartilhada** com outra aplicação do autor (Mestra), na região `us-east-1`. A
 > instância dedicada `dem-prod` em `sa-east-1`, prevista na modelagem, continua implementada nos
-> scripts (`DEM_MODO=dedicado`) e é o caminho recomendado antes de receber dados reais (seção 1.1).
+> scripts (`DEM_MODO=dedicado`) e é o caminho recomendado antes de receber dados reais (seção 2.1).
 
-![Diagrama de implantação](diagramas/02-implantacao.png)
+![Diagrama UML de implantação: arquitetura física do ambiente de produção](diagramas/02-implantacao.png)
 
 ---
 
-## 1. Resumo da solução
+## 2. Resumo da solução
+
+*Quadro: Resumo da configuração implantada*
 
 | Item | Configuração implantada |
 |---|---|
@@ -38,17 +49,19 @@ usa GitHub Actions (`.github/workflows/`). Os nomes de recursos seguem a modelag
 | E-mail | não utilizado: a senha esquecida é redefinida pelo gestor ou admin na tela de usuários, o que dispensa SES, DKIM e credencial SMTP |
 | Monitoramento | Amazon CloudWatch (logs dos containers do DEM e métricas do agente, dentro do nível gratuito) e healthcheck; alarmes e Budgets disponíveis nos scripts, mas não ativados (custo adicional zero) |
 | Memória do DEM | tetos de 32 + 256 + 320 MB; uso real medido de ~290 MB |
-| Custo adicional do DEM | cerca de **US$ 1 por mês** (bucket de backups) + centavos de ECR; instância dedicada: ~US$ 15 a 17 (seção 10) |
+| Custo adicional do DEM | cerca de **US$ 1 por mês** (bucket de backups) + centavos de ECR; instância dedicada: ~US$ 15 a 17 (seção 11) |
 | Objetivos de recuperação | **RTO de 4 h** e **RPO de 24 h** |
 
 Escopo desta entrega: provisionamos **somente produção**. A homologação está documentada como réplica
-reduzida (seção 12), mas não foi criada.
+reduzida (seção 13), mas não foi criada.
 
-### 1.1 Decisão: instância compartilhada (desvio justificado da modelagem)
+### 2.1 Decisão: instância compartilhada (desvio justificado da modelagem)
 
 A modelagem previa uma instância dedicada `dem-prod` em `sa-east-1`. Na implantação, o autor optou por
 reaproveitar a instância Lightsail de 2 GB que já hospeda outra aplicação dele, porque o DEM é um
 projeto acadêmico e uma segunda instância dobraria o custo sem ganho para a avaliação.
+
+*Quadro: Comparação entre a instância dedicada e a compartilhada*
 
 | Aspecto | Instância dedicada (modelagem) | Instância compartilhada (implantada) |
 |---|---|---|
@@ -68,9 +81,9 @@ Como o risco foi mitigado:
   aplicações de falta de memória.
 - **Reversível:** `DEM_MODO=dedicado` cria a instância `dem-prod` e o deploy passa a usar o override
   `docker-compose.prod.dedicado.yml`, sem mudar a aplicação. **Antes de inserir dados reais de alunos,
-  recomenda-se migrar para a instância dedicada em `sa-east-1`** (LGPD, seção 6.2).
+  recomenda-se migrar para a instância dedicada em `sa-east-1`** (LGPD, seção 7.2).
 
-### 1.2 Decisão: sem recuperação de senha por e-mail
+### 2.2 Decisão: sem recuperação de senha por e-mail
 
 A modelagem previa redefinir a senha por link enviado pelo Amazon SES. Na implantação, essa função foi
 retirada: quem esquece a senha pede ao gestor da escola (ou ao admin da Secretaria), que define uma nova
@@ -79,9 +92,11 @@ em *Gestão › Usuários*. Isso elimina a identidade SES, os registros DKIM no 
 superfície de ataque e o custo. Para uma rede municipal, em que todo usuário é cadastrado pela própria
 Secretaria, o fluxo administrativo é suficiente.
 
-## 2. Modelo de serviço: IaaS, PaaS e SaaS
+## 3. Modelo de serviço: IaaS, PaaS e SaaS
 
 A solução combina os três modelos de serviço, cada um onde ele faz mais sentido.
+
+*Quadro: Modelos de serviço utilizados*
 
 | Camada | Serviço | Modelo | O que fica com a equipe do município |
 |---|---|---|---|
@@ -94,14 +109,14 @@ A solução combina os três modelos de serviço, cada um onde ele faz mais sent
 | Código e CI/CD | GitHub e GitHub Actions | SaaS | workflows e revisões |
 | Produto final | DEM para as escolas | **SaaS** do ponto de vista da Secretaria e das escolas | — |
 
-### Por que Lightsail (IaaS) e não EC2 + RDS, Fargate ou Beanstalk
+### 3.1 Por que Lightsail (IaaS) e não EC2 + RDS, Fargate ou Beanstalk
 
 Para uma secretaria municipal de pequeno porte, o fator decisivo é **custo previsível e baixo esforço
 de operação**, não o desempenho de pico (capítulo 6 da modelagem).
 
 - **Preço fixo mensal** com transferência de dados, IP estático, DNS e firewall incluídos no mesmo console.
 - **Carga modesta e concentrada:** até 30 escolas, 400 professores e 9.000 alunos por município. Uma
-  instância de 2 GB atende com folga (seção 11).
+  instância de 2 GB atende com folga (seção 12).
 - A **PWA funciona offline**, então uma indisponibilidade do servidor adia a sincronização, mas não
   impede o registro em sala. Isso torna aceitável um único nó, sem alta disponibilidade nativa.
 - **Alternativas descartadas:**
@@ -112,16 +127,16 @@ de operação**, não o desempenho de pico (capítulo 6 da modelagem).
   - **Servidor na própria escola (self-hosted)**: é exatamente o que falha hoje (energia, internet e
     manutenção). Não oferece backup externo nem TLS público confiável.
 - **Caminho de saída:** a AWS permite exportar snapshots do Lightsail para o EC2. A migração não exige
-  reescrever a aplicação (seção 11).
+  reescrever a aplicação (seção 12).
 
 O banco roda em container na própria instância, com **custo adicional zero**, latência desprezível e
 o ambiente local idêntico ao de produção. O lado negativo é que o risco fica concentrado em um nó e o
-backup fica sob responsabilidade da equipe. Isso é tratado nas seções 8 e 9. O banco gerenciado do
+backup fica sob responsabilidade da equipe. Isso é tratado nas seções 9 e 10. O banco gerenciado do
 Lightsail parte de US$ 15/mês, o que dobraria o custo sem ganho perceptível para este volume.
 
 ---
 
-## 3. Região: `us-east-1` (implantada) e `sa-east-1` (recomendada para dados reais)
+## 4. Região: `us-east-1` (implantada) e `sa-east-1` (recomendada para dados reais)
 
 - **Implantada: `us-east-1` (Virgínia do Norte).** É a região onde já estava a instância compartilhada.
   Todos os recursos de apoio (ECR, SSM, Parameter Store, CloudWatch, bucket) foram criados na mesma
@@ -135,9 +150,11 @@ Lightsail parte de US$ 15/mês, o que dobraria o custo sem ganho perceptível pa
 
 A região é um parâmetro (`AWS_REGION` em `infra/config.env`), assim como a conta, o domínio e o modo.
 
-## 4. Recursos e configurações
+## 5. Recursos e configurações
 
-### 4.1 Instância Lightsail (compartilhada)
+### 5.1 Instância Lightsail (compartilhada)
+
+*Quadro: Configuração da instância Lightsail*
 
 | Configuração | Valor |
 |---|---|
@@ -150,7 +167,9 @@ A região é um parâmetro (`AWS_REGION` em `infra/config.env`), assim como a co
 | Diretório do DEM | `/opt/dem` (permissão 700): compose, configurações, scripts e `.env` gerado no deploy |
 | Preparação | `infra/server/preparar-vm-compartilhada.sh` (idempotente; não altera a outra aplicação) |
 
-### 4.2 Containers (`docker-compose.prod.yml`)
+### 5.2 Containers (`docker-compose.prod.yml`)
+
+*Quadro: Containers do DEM em produção*
 
 | Container | Imagem | Função | Limite de memória | Rede |
 |---|---|---|---|---|
@@ -175,7 +194,9 @@ A região é um parâmetro (`AWS_REGION` em `infra/config.env`), assim como a co
 - **Healthchecks:** `dem-nginx` (`/api/health`), `dem-php-fpm` (FastCGI `/ping`) e `dem-mysql`
   (`mysqladmin ping`). Todos os containers usam `restart: unless-stopped`.
 
-### 4.3 Serviços de apoio (todos em `us-east-1`)
+### 5.3 Serviços de apoio (todos em `us-east-1`)
+
+*Quadro: Serviços de apoio na AWS*
 
 | Recurso | Nome | Configuração |
 |---|---|---|
@@ -190,7 +211,7 @@ A região é um parâmetro (`AWS_REGION` em `infra/config.env`), assim como a co
 | CloudWatch | `/dem/prod/{containers,deploy,backup}` | retenção de 30/90/90 dias; métricas `DEM/Producao` (memória e disco) |
 | AWS Budgets | `dem-mensal` | não criado nesta implantação, por decisão de não receber alertas (`01-orcamento.sh` cria limite de US$ 20/mês com alertas em 80% do real e 100% do previsto) |
 
-### 4.4 Configuração da aplicação em produção
+### 5.4 Configuração da aplicação em produção
 
 O `.env` de produção **não existe no Git nem na imagem**. A cada deploy, `deploy.sh` gera
 `/opt/dem/.env` (permissão 600) a partir do Parameter Store e acrescenta `APP_ENV=production`,
@@ -199,19 +220,28 @@ implantada. Sessão, cache e fila usam o próprio MySQL (`database`), sem Redis,
 A aplicação confia nos cabeçalhos `X-Forwarded-*` vindos das redes Docker (borda), então gera URLs
 `https` e aplica o *rate limit* pelo IP real do cliente.
 
-## 5. Rede, portas e TLS
+## 6. Rede, portas e TLS
 
 ```
-Dispositivo do professor ──HTTPS 443──▶ [Firewall Lightsail] ──▶ mestra_nginx (borda: TLS 1.2/1.3, HSTS)
-                                                                   │ HTTP 80 (rede Docker "dem_borda")
-                                                              dem-nginx
-                                                                   │ FastCGI 9000 (rede "app")
-                                                             dem-php-fpm
-                                                                   │ MySQL 3306 (rede "dados", interna)
-                                                              dem-mysql  (sem porta publicada, sem saída à internet)
+Professor (navegador com a PWA)
+   |  HTTPS 443
+   v
+[Firewall Lightsail] --> mestra_nginx (borda: TLS 1.2/1.3, HSTS)
+   |  HTTP 80, rede Docker "dem_borda"
+   v
+dem-nginx
+   |  FastCGI 9000, rede "app"
+   v
+dem-php-fpm
+   |  MySQL 3306, rede "dados" (interna)
+   v
+dem-mysql (sem porta publicada, sem saída à internet)
 
-Host ──HTTPS 443 (somente saída)──▶ SSM · ECR · CloudWatch · Parameter Store · bucket dem-backups
+Host --HTTPS 443 (somente saída)--> SSM, ECR, CloudWatch,
+                                    Parameter Store, bucket dem-backups
 ```
+
+*Quadro: Portas e fluxos de rede*
 
 | Porta | Origem → destino | Uso |
 |---|---|---|
@@ -230,9 +260,9 @@ TLS 1.2/1.3 e `Strict-Transport-Security`. O vhost de borda está versionado em 
 no repositório da outra aplicação. No modo dedicado, o próprio `dem-nginx` termina o TLS (template
 `https.conf.template`, certbot no host).
 
-## 6. Segurança e LGPD
+## 7. Segurança e LGPD
 
-### 6.1 Controles técnicos
+### 7.1 Controles técnicos
 
 - **Identidades e acesso à AWS:** MFA na conta raiz, usuário IAM para o dia a dia e roles de privilégio
   mínimo. **O GitHub não guarda chaves da AWS**, porque autentica por OIDC com escopo restrito às tags
@@ -263,7 +293,7 @@ no repositório da outra aplicação. No modo dedicado, o próprio `dem-nginx` t
 - **Backups:** trafegam por HTTPS, ficam criptografados em repouso no S3, têm retenção de 30 dias e o
   arquivo leva um checksum SHA-256.
 
-### 6.2 LGPD (Lei nº 13.709/2018)
+### 7.2 LGPD (Lei nº 13.709/2018)
 
 - **Controlador:** Secretaria Municipal de Educação. **Operador:** a AWS, como provedora de nuvem.
   A Secretaria deve indicar um **encarregado (DPO)**.
@@ -279,19 +309,19 @@ no repositório da outra aplicação. No modo dedicado, o próprio `dem-nginx` t
 - **Ciclo de vida:** retenção de backups de 30 dias. A guarda de longo prazo do registro escolar segue a
   norma educacional e é feita pelo próprio banco.
 - **Plano gratuito da AWS:** use-o somente na validação acadêmica. Antes de inserir dados reais de
-  alunos, mude a conta para o plano pago (seção 10).
+  alunos, mude a conta para o plano pago (seção 11).
 
 ---
 
-## 7. CI/CD
+## 8. CI/CD
 
-![Diagrama DevOps](diagramas/03-devops.png)
+![Diagrama de arquitetura DevOps: do commit até a produção](diagramas/03-devops.png)
 
 **Versionamento:** Git Flow simplificado. Branches `feature/*` saem de `develop` com commits
 convencionais; a promoção para `main` acontece por *pull request*; a publicação é feita por tag
 semântica `vX.Y.Z`.
 
-### 7.1 Integração contínua (`.github/workflows/ci.yml`)
+### 8.1 Integração contínua (`.github/workflows/ci.yml`)
 
 Roda em todo *pull request* para `develop` ou `main` (e em push para `develop`):
 
@@ -304,7 +334,7 @@ Roda em todo *pull request* para `develop` ou `main` (e em push para `develop`):
 
 Se alguma etapa falhar, o merge fica bloqueado. Configure a proteção de branch exigindo o CI.
 
-### 7.2 Entrega contínua (`.github/workflows/cd.yml`)
+### 8.2 Entrega contínua (`.github/workflows/cd.yml`)
 
 Disparada por tag `vX.Y.Z`:
 
@@ -329,7 +359,9 @@ Disparada por tag `vX.Y.Z`:
 
 ---
 
-## 8. Backup e recuperação (RTO 4 h / RPO 24 h)
+## 9. Backup e recuperação (RTO 4 h / RPO 24 h)
+
+*Quadro: Camadas de backup*
 
 | Camada | Mecanismo | Frequência | Retenção | Destino |
 |---|---|---|---|---|
@@ -349,7 +381,9 @@ Disparada por tag `vX.Y.Z`:
   - foi validado nesta entrega: contagens restauradas iguais às de produção em cerca de 2 s;
   - o resultado fica no log `/dem/prod/backup` (o alarme "backup ausente" é opcional).
 
-**Procedimento de recuperação (meta: 4 h)**
+Procedimento de recuperação (meta: 4 h):
+
+*Quadro: Procedimentos de recuperação*
 
 | Cenário | Ação | Tempo estimado |
 |---|---|---|
@@ -361,7 +395,9 @@ Disparada por tag `vX.Y.Z`:
 
 Durante toda a recuperação **as aulas continuam sendo registradas offline**.
 
-## 9. Monitoramento
+## 10. Monitoramento
+
+*Quadro: Itens monitorados*
 
 | O que | Como | Alerta |
 |---|---|---|
@@ -381,7 +417,9 @@ da AWS. Recomendação complementar sem custo: um monitor externo
 de disponibilidade (por exemplo, UptimeRobot) apontado para `https://diario.obramestra.com.br/api/health`.
 Incidentes e retornos das escolas viram *issues* no GitHub, o que fecha o ciclo DevOps da modelagem.
 
-## 10. Custos (estimativa mensal)
+## 11. Custos (estimativa mensal)
+
+*Quadro: Estimativa de custo mensal*
 
 | Item | Compartilhada (implantada) US$/mês | Dedicada (modelagem) US$/mês | Observação |
 |---|---|---|---|
@@ -403,7 +441,7 @@ plano pago, porque hospeda a outra aplicação. Recomendação para uma secretar
 logo no início e use o plano pago antes de inserir dados reais. Confira as condições vigentes em
 <https://aws.amazon.com/free/> e <https://aws.amazon.com/lightsail/pricing/>.
 
-## 11. Escalabilidade e migração para EC2
+## 12. Escalabilidade e migração para EC2
 
 **Capacidade atual:** no pico (início das aulas), 400 professores sincronizam lotes pequenos (dezenas de
 operações, cerca de 50 a 300 ms cada). Mesmo que todos sincronizassem no mesmo minuto, seriam algumas
@@ -419,7 +457,7 @@ A aplicação está pronta para escalar horizontalmente:
 **Degraus de crescimento:**
 
 0. **Sair da instância compartilhada:** `DEM_MODO=dedicado` cria `dem-prod` (em `sa-east-1` para dados
-   reais) e o mesmo pipeline passa a implantar lá (seção 8, "perda da instância").
+   reais) e o mesmo pipeline passa a implantar lá (seção 9, "perda da instância").
 1. **Vertical no Lightsail:** snapshot → nova instância de 4 ou 8 GB → mover o IP estático (minutos de
    janela, sem mudar o DNS).
 2. **Separar o banco:** banco gerenciado do Lightsail ou Amazon RDS (MySQL 8), bastando alterar `DB_HOST`
@@ -437,7 +475,7 @@ A aplicação está pronta para escalar horizontalmente:
 
 ---
 
-## 12. Homologação (planejada, não provisionada)
+## 13. Homologação (planejada, não provisionada)
 
 Réplica reduzida da produção, descrita aqui para orientar a próxima etapa:
 
@@ -450,7 +488,7 @@ O diagrama DevOps (`doc/diagramas/03-devops.puml`) marca essa etapa como planeja
 
 ---
 
-## 13. Como provisionar (resumo)
+## 14. Como provisionar (resumo)
 
 Pré-requisitos: AWS CLI v2 configurado, `jq`, `openssl` e `python3`. Copie
 `infra/config.env.example` para `infra/config.env` e preencha a conta, a região, o domínio, o e-mail, o
@@ -482,3 +520,15 @@ Em seguida, inclua o vhost `infra/borda/dem.conf` no nginx de borda e conecte es
 Por fim, configure as *variables* do GitHub (`AWS_ROLE_ARN`, `AWS_REGION`, `ECR_REGISTRY`,
 `SSM_INSTANCE_ID`, `DEM_DOMAIN`, `DEM_MODO`) e o environment `production` com revisor obrigatório, e
 publique a tag: `git tag v1.0.0 && git push origin v1.0.0`.
+
+## 15. Considerações finais
+
+A Entrega 2 transformou a modelagem da Entrega 1 em um sistema em produção. A aplicação web é
+responsiva, a versão mobile é uma PWA que registra aula, frequência e notas sem internet, e a API REST
+atende tanto a PWA quanto integrações futuras. Toda a infraestrutura está descrita como código no
+repositório, do provisionamento na AWS ao deploy com aprovação manual e rollback automático.
+
+Os desvios em relação à modelagem foram decisões de custo e simplicidade, documentadas nas seções 2.1 e
+2.2: o uso de uma instância compartilhada em `us-east-1` e a troca da recuperação de senha por e-mail
+pela redefinição feita pelo gestor. A instância dedicada em `sa-east-1` continua implementada nos
+scripts e é o caminho recomendado antes de a secretaria inserir dados reais de alunos.
