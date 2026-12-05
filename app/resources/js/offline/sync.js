@@ -18,7 +18,7 @@ async function comBloqueio(fn) {
 
 /**
  * Envia a fila em lotes. Operações com resposta definitiva (aplicada,
- * descartada, conflito, rejeitada, duplicada) saem da fila; em erro de rede
+ * descartada, rejeitada, duplicada) saem da fila; em erro de rede
  * ou do servidor elas permanecem para a próxima tentativa.
  *
  * @returns {Promise<null|{enviadas:number, resultados:Array, resumo:object}>}
@@ -31,7 +31,7 @@ export function sincronizar() {
 
         const fila = (await lerFila()).filter((op) => op.usuarioId === usuarioId);
         const resultados = [];
-        const resumo = { aplicadas: 0, descartadas: 0, conflitos: 0, rejeitadas: 0, duplicadas: 0 };
+        const resumo = { aplicadas: 0, descartadas: 0, rejeitadas: 0, duplicadas: 0 };
 
         for (let i = 0; i < fila.length; i += TAMANHO_LOTE) {
             const lote = fila.slice(i, i + TAMANHO_LOTE);

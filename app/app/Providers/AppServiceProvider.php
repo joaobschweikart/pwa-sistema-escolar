@@ -4,14 +4,12 @@ namespace App\Providers;
 
 use App\Http\Policies\AlocacaoPolicy;
 use App\Http\Policies\AlunoPolicy;
-use App\Http\Policies\ConflitoNotaPolicy;
 use App\Http\Policies\DisciplinaPolicy;
 use App\Http\Policies\EscolaPolicy;
 use App\Http\Policies\TurmaPolicy;
 use App\Http\Policies\UserPolicy;
 use App\Infrastructure\Persistence\Models\Alocacao;
 use App\Infrastructure\Persistence\Models\Aluno;
-use App\Infrastructure\Persistence\Models\ConflitoNota;
 use App\Infrastructure\Persistence\Models\Disciplina;
 use App\Infrastructure\Persistence\Models\Escola;
 use App\Infrastructure\Persistence\Models\Turma;
@@ -56,7 +54,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Alocacao::class, AlocacaoPolicy::class);
         Gate::policy(Aluno::class, AlunoPolicy::class);
         Gate::policy(User::class, UserPolicy::class);
-        Gate::policy(ConflitoNota::class, ConflitoNotaPolicy::class);
 
         // Documentação da API (OpenAPI) pública: descreve os endpoints, não expõe dados
         Gate::define('viewApiDocs', fn (?User $user) => true);

@@ -1,7 +1,9 @@
 <?php
 
+use App\Infrastructure\Persistence\Models\AuditoriaNota;
 use App\Infrastructure\Persistence\Models\Aula;
 use App\Infrastructure\Persistence\Models\Frequencia;
+use App\Infrastructure\Persistence\Models\Nota;
 use Illuminate\Support\Str;
 use Tests\Support\Cenario;
 
@@ -73,4 +75,38 @@ it('limita ocorrido_em ao relógio do servidor (relógio do dispositivo adiantad
     registrarAula($c, $id, 'Do futuro', 0, now()->addYear()->toIso8601String());
 
     expect(Aula::query()->find($id)->alterado_em->lessThanOrEqualTo(now()->addMinute()))->toBeTrue();
+});
+
+function lancarNotaOffline(Cenario $c, float $valor, int $versaoBase, string $ocorridoEm): array
+{
+    return test()->postJson('/api/v1/sync', ['operacoes' => [
+        operacao('nota.lancar', ['avaliacao_id' => $c->avaliacao->id, 'matricula_id' => $c->matriculas[0]->id, 'valor' => $valor], $versaoBase, $ocorridoEm),
+    ]])->assertOk()->json('resultados.0');
+}
+
+it('nota: alteração offline mais recente vence e fica na auditoria (last-write-wins)', function () {
+    $c = Cenario::criar();
+    comoApi($c->colega);
+
+    lancarNotaOffline($c, 6.0, 0, '2026-11-20T08:00:00-03:00');   // v1
+    lancarNotaOffline($c, 7.0, 1, '2026-11-20T09:00:00-03:00');   // v2
+    // outro aparelho, offline desde a v1, alterou às 10h (mais recente): vence
+    $r = lancarNotaOffline($c, 9.0, 1, '2026-11-20T10:00:00-03:00');
+
+    expect($r['status'])->toBe('aplicada')
+        ->and(Nota::query()->sole()->valor)->toBe(9.0)
+        ->and(AuditoriaNota::query()->count())->toBe(3);
+});
+
+it('nota: alteração offline mais antiga é descartada (last-write-wins)', function () {
+    $c = Cenario::criar();
+    comoApi($c->colega);
+
+    lancarNotaOffline($c, 6.0, 0, '2026-11-20T08:00:00-03:00');
+    lancarNotaOffline($c, 7.0, 1, '2026-11-20T11:00:00-03:00');
+    $r = lancarNotaOffline($c, 9.0, 1, '2026-11-20T10:00:00-03:00');
+
+    expect($r['status'])->toBe('descartada')
+        ->and(Nota::query()->sole()->valor)->toBe(7.0)
+        ->and(AuditoriaNota::query()->count())->toBe(2);
 });

@@ -8,7 +8,6 @@ use App\Http\Controllers\Controller;
 use App\Infrastructure\Persistence\Models\Aluno;
 use App\Infrastructure\Persistence\Models\AuditoriaNota;
 use App\Infrastructure\Persistence\Models\Aula;
-use App\Infrastructure\Persistence\Models\ConflitoNota;
 use App\Infrastructure\Persistence\Models\Disciplina;
 use App\Infrastructure\Persistence\Models\Turma;
 use App\Infrastructure\Persistence\Models\User;
@@ -33,7 +32,6 @@ class PainelController extends Controller
                 ['rotulo' => 'Disciplinas', 'valor' => Disciplina::query()->count(), 'rota' => route('gestao.disciplinas.index')],
                 ['rotulo' => 'Aulas registradas', 'valor' => $daTurmaDaEscola(Aula::query())->count(), 'rota' => route('diario.app')],
             ],
-            'conflitosPendentes' => ConflitoNota::query()->visiveisPara($usuario)->where('status', 'pendente')->count(),
             'auditoria' => AuditoriaNota::query()
                 ->whereHas('avaliacao.alocacao.turma', fn (Builder $t) => $t->where('escola_id', $usuario->escola_id))
                 ->with(['usuario', 'avaliacao.alocacao.turma', 'matricula.aluno'])

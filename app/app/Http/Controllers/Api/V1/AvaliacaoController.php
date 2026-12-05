@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Api\V1;
 use App\Application\Avaliacao\LancarNota;
 use App\Application\Avaliacao\LancarNotaComando;
 use App\Domain\Avaliacao\OrigemAlteracao;
-use App\Domain\Sincronizacao\StatusOperacao;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\AvaliacaoRequest;
 use App\Http\Requests\Api\NotasRequest;
@@ -76,11 +75,9 @@ class AvaliacaoController extends Controller
             origem: OrigemAlteracao::Api,
         ))->paraArray(), $notas));
 
-        $conflitos = array_filter($resultados, fn (array $r) => $r['status'] === StatusOperacao::Conflito->value);
-
         return response()->json([
             'resultados' => $resultados,
             'avaliacao' => new AvaliacaoResource($avaliacao->load('notas')),
-        ], $conflitos === [] ? 200 : 409);
+        ]);
     }
 }

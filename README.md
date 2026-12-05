@@ -43,9 +43,9 @@ O DEM resolve isso com uma PWA que funciona offline e sincroniza em lotes idempo
   funciona; a sincronização é automática quando a rede volta.
 - **Sincronização no servidor:**
   - o UUID da operação é chave única, então reenviar o mesmo lote não duplica nada;
-  - a versão do registro detecta conflitos;
-  - aula e frequência resolvem conflito por *last-write-wins*;
-  - **conflito de nota não é aplicado** e vai para a tela de conflitos do gestor.
+  - a versão do registro detecta alterações concorrentes;
+  - aula, frequência e nota resolvem alterações concorrentes por *last-write-wins* (vale a mais recente),
+    e toda alteração de nota fica na auditoria.
 - **Auditoria** imutável de toda alteração de nota (quem, quando, valor antigo e novo, origem).
 - **Senha esquecida:** não há recuperação por e-mail; outro gestor da escola redefine a senha em *Usuários*. Assim o sistema não depende de serviço de e-mail.
 
@@ -63,8 +63,8 @@ Monolito modular em camadas, com os mesmos pacotes da modelagem:
 | `pwa.ui` | `app/resources/views`, `app/resources/js/app.js`, `app/resources/js/diario/` |
 | `pwa.offline` | `app/resources/js/sw.js`, `app/resources/js/offline/` (IndexedDB, fila e sync) |
 | `app.http` | `app/app/Http` (controllers, FormRequests, Resources, Policies) |
-| `app.application` | `app/app/Application` (casos de uso: registrar aula/frequência, lançar nota, processar lote, resolver conflito, boletim) |
-| `app.domain` | `app/app/Domain` (PHP puro: regras de média, frequência, acesso, resolução de conflitos e contratos) |
+| `app.application` | `app/app/Application` (casos de uso: registrar aula/frequência, lançar nota, processar lote, boletim) |
+| `app.domain` | `app/app/Domain` (PHP puro: regras de média, frequência, acesso, last-write-wins e contratos) |
 | `app.infrastructure` | `app/app/Infrastructure` (models e repositórios Eloquent, transação, notificações) |
 
 O **domínio não depende de Laravel nem de Eloquent**: os contratos ficam em `App\Domain\*\Contracts` e
@@ -115,8 +115,6 @@ Todas as contas usam a senha **`dem@2026`**. Os dados são fictícios.
 3. Registre uma aula com a chamada e lance notas. O indicador mostra "Offline · N pendente(s)".
 4. Recarregue a página: o app abre a partir do cache.
 5. Volte a ficar online: os lançamentos sincronizam sozinhos. Confira em **Auditoria de notas**.
-6. Para ver um conflito de nota: altere uma nota online, edite a mesma nota offline em outra aba ou
-   aparelho com o valor antigo em cache e sincronize. O conflito aparece em **Conflitos**.
 
 No celular, abra o site em HTTPS e use **Adicionar à tela inicial** (ou o botão "Instalar").
 
@@ -124,7 +122,7 @@ No celular, abra o site em HTTPS e use **Adicionar à tela inicial** (ou o botã
 
 - Autenticação: `POST /api/v1/auth/token` com `{email, password, dispositivo}` → `Authorization: Bearer <token>`.
 - Principais recursos: `escolas`, `turmas`, `alocacoes`, `aulas` (com `frequencia`), `avaliacoes` (com
-  `notas`), `alocacoes/{id}/boletim`, `offline/dados` (snapshot offline), `sync`, `conflitos` e
+  `notas`), `alocacoes/{id}/boletim`, `offline/dados` (snapshot offline), `sync` e
   `auditoria/notas`.
 - Documentação interativa em `/docs/api` e especificação em `/docs/api.json`.
 
@@ -148,9 +146,9 @@ cd app && npm run e2e:docker                               # desktop + celular (
 
 Cobertura relevante:
 
-- unidade: média, frequência, situação, regras de acesso e resolvedor de conflitos;
-- feature: idempotência do sync (mesmo lote 2× = 1 efeito), *last-write-wins*, conflito de nota e
-  resolução, auditoria, policies (gestor não acessa dados de outra escola) e todos os endpoints da API;
+- unidade: média, frequência, situação, regras de acesso e *last-write-wins*;
+- feature: idempotência do sync (mesmo lote 2× = 1 efeito), *last-write-wins* (aula, frequência e
+  nota), auditoria, policies (gestor não acessa dados de outra escola) e todos os endpoints da API;
 - E2E: login, **offline**, registro de aula/frequência/nota, **recarga offline**, sincronização
   conferida no banco, `start_url` offline, critérios de instalabilidade, limpeza no logout e viewport
   mobile.

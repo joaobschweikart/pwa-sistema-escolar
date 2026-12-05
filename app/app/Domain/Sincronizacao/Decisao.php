@@ -8,6 +8,5 @@ enum Decisao: string
 {
     case Aplicar = 'aplicar';
     case Descartar = 'descartar';
-    case Conflito = 'conflito';
     case SemAlteracao = 'sem_alteracao';
 }

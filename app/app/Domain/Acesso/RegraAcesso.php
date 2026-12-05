@@ -6,7 +6,7 @@ namespace App\Domain\Acesso;
 
 /**
  * Políticas de acesso do domínio (independentes do framework). Há um único perfil, o gestor, e o acesso é
- * sempre restrito à escola dele: cadastros, diário, conflitos de nota e auditoria.
+ * sempre restrito à escola dele: cadastros, diário e auditoria.
  */
 final class RegraAcesso
 {
@@ -19,11 +19,5 @@ final class RegraAcesso
     public function podeRegistrarDiario(?int $escolaDoUsuario, ?int $escolaDaAlocacao): bool
     {
         return $escolaDaAlocacao !== null && $this->podeGerirEscola($escolaDoUsuario, $escolaDaAlocacao);
-    }
-
-    /** Conflitos de nota são decididos pelo gestor da escola. */
-    public function podeResolverConflito(?int $escolaDoUsuario, int $escolaDoConflito): bool
-    {
-        return $this->podeGerirEscola($escolaDoUsuario, $escolaDoConflito);
     }
 }

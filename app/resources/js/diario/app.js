@@ -181,7 +181,6 @@ document.addEventListener('alpine:init', () => {
         avisarResultado({ resumo, resultados }) {
             const ok = (resumo.aplicadas ?? 0) + (resumo.descartadas ?? 0);
             if (ok) this.avisar('sucesso', `${ok} lançamento(s) sincronizado(s).`);
-            if (resumo.conflitos) this.avisar('alerta', `${resumo.conflitos} nota(s) com conflito enviada(s) para decisão do gestor.`);
             resultados.filter((r) => r.status === 'rejeitada').forEach((r) => this.avisar('erro', `Lançamento rejeitado: ${r.mensagem}`));
         },
 

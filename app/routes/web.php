@@ -4,7 +4,6 @@ use App\Http\Controllers\Web\AutenticacaoController;
 use App\Http\Controllers\Web\DiarioAppController;
 use App\Http\Controllers\Web\Gestao\AlunoController;
 use App\Http\Controllers\Web\Gestao\AuditoriaController;
-use App\Http\Controllers\Web\Gestao\ConflitoController;
 use App\Http\Controllers\Web\Gestao\DiarioController;
 use App\Http\Controllers\Web\Gestao\DisciplinaController;
 use App\Http\Controllers\Web\Gestao\EscolaController;
@@ -41,8 +40,6 @@ Route::middleware('auth')->group(function () {
         Route::post('turmas/{turma}/alocacoes', [TurmaController::class, 'vincular'])->name('turmas.vincular');
         Route::delete('alocacoes/{alocacao}', [TurmaController::class, 'desvincular'])->name('alocacoes.destroy');
         Route::get('diario/{alocacao}', DiarioController::class)->name('diario.show');
-        Route::get('conflitos', [ConflitoController::class, 'index'])->name('conflitos.index');
-        Route::post('conflitos/{conflito}/resolver', [ConflitoController::class, 'resolver'])->name('conflitos.resolver');
         Route::get('auditoria', AuditoriaController::class)->name('auditoria.index');
     });
 });
