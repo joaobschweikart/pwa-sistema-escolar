@@ -64,8 +64,8 @@ retornado no cabeçalho `Authorization: Bearer <token>` (Laravel Sanctum).
 
 **Sincronização offline:** o diário (PWA) guarda os lançamentos no IndexedDB e os envia em lote
 para `POST /v1/sync`. Cada operação tem UUID gerado no cliente (idempotência) e a versão do registro
-lida no cache (detecção de conflitos). Aula e frequência: *last-write-wins*. Nota: conflito vai para
-a fila do gestor (`GET /v1/conflitos`).
+lida no cache. Alterações concorrentes de aula, frequência e nota: *last-write-wins* (vale a mais
+recente) e toda alteração de nota fica na auditoria.
 
 **Limites:** 120 req/min por usuário, 30 lotes de sync/min e 5 tentativas de login/min.
 MD,

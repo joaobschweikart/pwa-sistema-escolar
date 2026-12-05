@@ -21,7 +21,7 @@ use App\Domain\Sincronizacao\ResultadoOperacao;
 
 /**
  * Caso de uso: lançar a nota de um aluno em uma avaliação.
- * Toda alteração é auditada. Conflito de versão NÃO é aplicado.
+ * Toda alteração é auditada. Alterações concorrentes: last-write-wins.
  */
 final readonly class LancarNota
 {
@@ -58,21 +58,16 @@ final readonly class LancarNota
             return ResultadoOperacao::aplicada('Nota lançada.', $this->dados($nota));
         }
 
-        $decisao = $this->resolvedor->nota($c->versaoBase, $nota->versao, $nota->valor, $proposta);
+        $decisao = $this->resolvedor->nota($c->versaoBase, $nota->versao, $nota->valor, $proposta, $c->ocorridoEm, $nota->alteradoEm);
 
         if ($decisao === Decisao::SemAlteracao) {
             return ResultadoOperacao::aplicada('Nota sem alteração.', $this->dados($nota));
         }
 
-        if ($decisao === Decisao::Conflito) {
-            return ResultadoOperacao::conflito(
-                'A nota foi alterada no servidor depois da sua última sincronização. O gestor decidirá qual valor vale.',
-                $this->dados($nota) + [
-                    'valor_servidor' => $nota->valor->valor,
-                    'versao_servidor' => $nota->versao,
-                    'valor_proposto' => $proposta->valor,
-                    'versao_base' => $c->versaoBase,
-                ],
+        if ($decisao === Decisao::Descartar) {
+            return ResultadoOperacao::descartada(
+                'A nota foi alterada no servidor depois deste lançamento; vale a alteração mais recente (last-write-wins).',
+                $this->dados($nota),
             );
         }
 

@@ -28,11 +28,6 @@ final readonly class ResultadoOperacao
     }
 
     /** @param array<string, mixed> $dados */
-    public static function conflito(string $mensagem, array $dados = []): self
-    {
-        return new self(StatusOperacao::Conflito, $mensagem, $dados);
-    }
-
     /** @param array<string, mixed> $dados */
     public static function rejeitada(string $mensagem, array $dados = []): self
     {

@@ -25,8 +25,8 @@ class SincronizacaoController extends Controller
      * - Cada operação tem um `uuid` gerado no cliente: reenviar o mesmo lote não
      *   produz efeito duplicado (`duplicada: true`).
      * - `versao_base` é a versão do registro que estava em cache no dispositivo.
-     * - Aula e frequência: conflitos resolvidos por last-write-wins (`ocorrido_em`).
-     * - Nota: conflito **não é aplicado**; vai para a fila de conflitos do gestor.
+     * - Alterações concorrentes de aula, frequência e nota: last-write-wins
+     *   (`ocorrido_em`); a operação mais antiga volta como `descartada`.
      *
      * Tipos: `aula.registrar`, `frequencia.registrar`, `nota.lancar`.
      */
@@ -39,12 +39,11 @@ class SincronizacaoController extends Controller
 
         $resultados = $processar->executar(Contexto::de($usuario), $mapeador->mapear($operacoes));
 
-        $resumo = ['aplicadas' => 0, 'descartadas' => 0, 'conflitos' => 0, 'rejeitadas' => 0, 'duplicadas' => 0];
+        $resumo = ['aplicadas' => 0, 'descartadas' => 0, 'rejeitadas' => 0, 'duplicadas' => 0];
         foreach ($resultados as $r) {
             $chave = match ($r['status']) {
                 'aplicada' => 'aplicadas',
                 'descartada' => 'descartadas',
-                'conflito' => 'conflitos',
                 default => 'rejeitadas',
             };
             $resumo[$chave]++;

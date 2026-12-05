@@ -12,8 +12,6 @@ use App\Application\Diario\RegistrarFrequencia;
 use App\Application\Shared\ContextoUsuario;
 use App\Domain\Shared\Contracts\GerenciadorTransacao;
 use App\Domain\Shared\Exceptions\RegraDeNegocioException;
-use App\Domain\Sincronizacao\ConflitoNota;
-use App\Domain\Sincronizacao\Contracts\ConflitoNotaRepository;
 use App\Domain\Sincronizacao\Contracts\OperacaoSincronizacaoRepository;
 use App\Domain\Sincronizacao\ResultadoOperacao;
 use App\Domain\Sincronizacao\StatusOperacao;
@@ -25,13 +23,12 @@ use App\Domain\Sincronizacao\StatusOperacao;
  *    resultado já registrado, sem novo efeito.
  *  - Cada operação é atômica: o efeito e o registro do UUID são gravados na
  *    mesma transação.
- *  - Conflito de nota não é aplicado: vai para a fila de conflitos do gestor.
+ *  - Alterações concorrentes (aula, frequência e nota): last-write-wins.
  */
 final readonly class ProcessarLoteSincronizacao
 {
     public function __construct(
         private OperacaoSincronizacaoRepository $operacoes,
-        private ConflitoNotaRepository $conflitos,
         private GerenciadorTransacao $transacao,
         private RegistrarAula $registrarAula,
         private RegistrarFrequencia $registrarFrequencia,
@@ -83,10 +80,6 @@ final readonly class ProcessarLoteSincronizacao
                 $resultado = ResultadoOperacao::rejeitada($e->getMessage());
             }
 
-            if ($resultado->status === StatusOperacao::Conflito && $operacao->comando instanceof LancarNotaComando) {
-                $resultado = $this->registrarConflito($usuario, $operacao->uuid, $operacao->comando, $resultado);
-            }
-
             $this->operacoes->concluir($operacao->uuid, $resultado);
 
             return $resultado;
@@ -108,25 +101,5 @@ final readonly class ProcessarLoteSincronizacao
             $comando instanceof LancarNotaComando => $this->lancarNota->executar($usuario, $comando),
             default => $this->registrarFrequencia->executar($usuario, $comando),
         };
-    }
-
-    private function registrarConflito(ContextoUsuario $usuario, string $uuid, LancarNotaComando $c, ResultadoOperacao $resultado): ResultadoOperacao
-    {
-        $valorServidor = $resultado->dados['valor_servidor'] ?? 0.0;
-        $versaoServidor = $resultado->dados['versao_servidor'] ?? 0;
-
-        $id = $this->conflitos->registrar(new ConflitoNota(
-            operacaoUuid: $uuid,
-            avaliacaoId: $c->avaliacaoId,
-            matriculaId: $c->matriculaId,
-            usuarioId: $usuario->id,
-            valorServidor: is_numeric($valorServidor) ? (float) $valorServidor : 0.0,
-            valorProposto: $c->valor,
-            versaoBase: $c->versaoBase,
-            versaoServidor: is_numeric($versaoServidor) ? (int) $versaoServidor : 0,
-            propostoEm: $c->ocorridoEm,
-        ));
-
-        return ResultadoOperacao::conflito($resultado->mensagem, $resultado->dados + ['conflito_id' => $id]);
     }
 }

@@ -43,7 +43,7 @@ it('rejeita frequência de aluno de outra turma', function () {
         ->assertUnprocessable();
 });
 
-it('cria avaliação e lança notas; versão defasada responde 409 sem sobrescrever', function () {
+it('cria avaliação e lança notas; a alteração mais recente vence', function () {
     $c = Cenario::criar();
     comoApi($c->colega);
     $m = $c->matriculas[0]->id;
@@ -54,9 +54,9 @@ it('cria avaliação e lança notas; versão defasada responde 409 sem sobrescre
     $this->putJson("/api/v1/avaliacoes/{$av}/notas", ['notas' => [['matricula_id' => $m, 'valor' => 7]]])->assertOk();
     $this->putJson("/api/v1/avaliacoes/{$av}/notas", ['notas' => [['matricula_id' => $m, 'valor' => 8, 'versao' => 1]]])->assertOk();
     $this->putJson("/api/v1/avaliacoes/{$av}/notas", ['notas' => [['matricula_id' => $m, 'valor' => 3, 'versao' => 1]]])
-        ->assertStatus(409)->assertJsonPath('resultados.0.status', 'conflito')->assertJsonPath('resultados.0.dados.valor_servidor', 8);
+        ->assertOk()->assertJsonPath('resultados.0.status', 'aplicada');
 
-    $this->getJson("/api/v1/avaliacoes/{$av}/notas")->assertOk()->assertJsonPath('data.notas.0.valor', 8);
+    $this->getJson("/api/v1/avaliacoes/{$av}/notas")->assertOk()->assertJsonPath('data.notas.0.valor', 3);
 });
 
 it('calcula o boletim com média ponderada, frequência e situação', function () {
@@ -94,7 +94,7 @@ it('lista escolas, disciplinas e alunos da turma com paginação e recursos', fu
     $this->getJson("/api/v1/turmas/{$c->turma->id}/alunos")->assertOk()->assertJsonCount(3, 'data')->assertJsonStructure(['data' => [['matricula_id', 'nome', 'numero_chamada']]]);
 });
 
-it('o snapshot offline traz versões para detecção de conflitos', function () {
+it('o snapshot offline traz as versões dos registros', function () {
     $c = Cenario::criar(1);
     comoApi($c->colega);
     $this->putJson("/api/v1/avaliacoes/{$c->avaliacao->id}/notas", ['notas' => [['matricula_id' => $c->matriculas[0]->id, 'valor' => 7]]]);

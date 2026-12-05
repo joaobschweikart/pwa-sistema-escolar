@@ -73,7 +73,7 @@ it('ninguém cadastra escolas (perfil único de gestor)', function () {
     $this->postJson('/api/v1/escolas', ['municipio_id' => $c->escola->municipio_id, 'nome' => 'EMEF Nova'])->assertForbidden();
 });
 
-it('gestor NÃO acessa turma, diário nem conflitos de outra escola (web)', function () {
+it('gestor NÃO acessa turma nem diário de outra escola (web)', function () {
     $minha = Cenario::criar();
     $alheia = Cenario::criar();
 

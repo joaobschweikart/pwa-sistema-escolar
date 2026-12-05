@@ -1,13 +1,6 @@
 <x-layouts.app titulo="Painel">
     <x-cabecalho :titulo="'Olá, '.str(auth()->user()->name)->before(' ')" :subtitulo="'Visão da escola '.auth()->user()->escola?->nome" />
 
-    @if ($conflitosPendentes > 0)
-        <a href="{{ route('gestao.conflitos.index') }}" class="mb-5 flex min-h-11 items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900 hover:bg-amber-100">
-            <x-icone nome="alerta" class="size-6 shrink-0" />
-            <span class="text-sm"><strong>{{ $conflitosPendentes }} conflito(s) de nota</strong> aguardando sua decisão.</span>
-        </a>
-    @endif
-
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
         @foreach ($indicadores as $i)
             <a href="{{ $i['rota'] ?? '#' }}" class="cartao p-4 hover:border-marca-600">

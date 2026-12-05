@@ -56,7 +56,7 @@ export async function lerFila() {
 /**
  * Enfileira uma operação. Se já existe operação pendente para o mesmo registro
  * (mesma "chave"), ela é substituída mantendo a versão-base original, para que
- * duas edições offline seguidas não gerem conflito consigo mesmas.
+ * duas edições offline seguidas não sejam tratadas como concorrentes.
  */
 export async function enfileirar(operacao) {
     const db = await abrirBanco();
