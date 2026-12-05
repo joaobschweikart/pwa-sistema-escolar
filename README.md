@@ -162,7 +162,7 @@ Cobertura relevante:
 
 ```
 ├── app/                     código Laravel (aplicação, API, PWA e testes)
-├── doc/                     modelagem, diagramas, infraestrutura, prints e PDF da entrega
+├── doc/                     modelagem, diagramas, infraestrutura, prints e a entrega (PDF e Word)
 ├── docker/                  configurações de PHP-FPM, nginx, MySQL e supervisord
 ├── infra/                   provisionamento AWS (aws/) e scripts do servidor (server/)
 ├── .github/workflows/       ci.yml e cd.yml
