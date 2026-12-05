@@ -2,9 +2,6 @@
     <x-cabecalho :titulo="$turma->exists ? 'Editar turma' : 'Nova turma'" />
     <form method="POST" action="{{ $turma->exists ? route('gestao.turmas.update', $turma) : route('gestao.turmas.store') }}" class="cartao max-w-2xl space-y-4 p-5">
         @csrf @if ($turma->exists) @method('PUT') @endif
-        @if (auth()->user()->ehAdmin())
-            <x-selecao nome="escola_id" rotulo="Escola" :valor="$turma->escola_id" :opcoes="$escolas->pluck('nome', 'id')" obrigatorio />
-        @endif
         <div class="grid gap-4 sm:grid-cols-2">
             <x-campo nome="nome" rotulo="Nome da turma" :valor="$turma->nome" placeholder="Ex.: 5º ano A" obrigatorio />
             <x-campo nome="serie" rotulo="Série/ano" :valor="$turma->serie" placeholder="Ex.: 5º ano" obrigatorio />

@@ -1,5 +1,5 @@
 <x-layouts.app :titulo="'Diário · '.$alocacao->turma->nome">
-    <x-cabecalho :titulo="$alocacao->disciplina->nome.' · '.$alocacao->turma->nome" :subtitulo="'Professor(a): '.$alocacao->professor->name.' · '.$alocacao->turma->escola->nome">
+    <x-cabecalho :titulo="$alocacao->disciplina->nome.' · '.$alocacao->turma->nome" :subtitulo="$alocacao->turma->escola->nome">
         <x-slot:acoes><a href="{{ route('gestao.turmas.show', $alocacao->turma) }}" class="btn-secundario"><x-icone nome="voltar" /> Turma</a></x-slot:acoes>
     </x-cabecalho>
 

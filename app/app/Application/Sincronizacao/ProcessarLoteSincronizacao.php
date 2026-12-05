@@ -119,7 +119,7 @@ final readonly class ProcessarLoteSincronizacao
             operacaoUuid: $uuid,
             avaliacaoId: $c->avaliacaoId,
             matriculaId: $c->matriculaId,
-            professorId: $usuario->id,
+            usuarioId: $usuario->id,
             valorServidor: is_numeric($valorServidor) ? (float) $valorServidor : 0.0,
             valorProposto: $c->valor,
             versaoBase: $c->versaoBase,

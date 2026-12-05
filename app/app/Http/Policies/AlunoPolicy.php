@@ -14,17 +14,17 @@ final readonly class AlunoPolicy
 
     public function viewAny(User $user): bool
     {
-        return ! $user->ehProfessor();
+        return true;
     }
 
     public function view(User $user, Aluno $aluno): bool
     {
-        return $this->regra->podeGerirEscola($user->papel, $user->escola_id, $aluno->escola_id);
+        return $this->regra->podeGerirEscola($user->escola_id, $aluno->escola_id);
     }
 
     public function create(User $user): bool
     {
-        return ! $user->ehProfessor();
+        return true;
     }
 
     public function update(User $user, Aluno $aluno): bool

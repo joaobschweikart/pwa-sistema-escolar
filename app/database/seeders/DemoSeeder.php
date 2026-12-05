@@ -26,7 +26,7 @@ use Illuminate\Support\Str;
 
 /**
  * Dados de demonstração (fictícios): 1 município, 2 escolas, 4 turmas,
- * 48 alunos e um usuário por papel. Senha de todos: DemoSeeder::SENHA.
+ * 48 alunos e gestores (perfil único). Senha de todos: DemoSeeder::SENHA.
  */
 class DemoSeeder extends Seeder
 {
@@ -64,18 +64,16 @@ class DemoSeeder extends Seeder
             ['LP', 'Língua Portuguesa'], ['MAT', 'Matemática'], ['CIE', 'Ciências'], ['HIS', 'História'], ['GEO', 'Geografia'],
         ])->mapWithKeys(fn (array $d) => [$d[0] => Disciplina::query()->create(['codigo' => $d[0], 'nome' => $d[1], 'carga_horaria' => 160])]);
 
-        $usuario = fn (string $nome, string $email, Papel $papel, ?Escola $escola) => User::query()->create([
-            'name' => $nome, 'email' => $email, 'password' => self::SENHA, 'papel' => $papel,
-            'escola_id' => $escola?->id, 'email_verified_at' => now(),
-            'matricula_funcional' => $papel === Papel::Admin ? null : 'MF-'.(++$sequencialFuncional),
+        $usuario = fn (string $nome, string $email, Escola $escola) => User::query()->create([
+            'name' => $nome, 'email' => $email, 'password' => self::SENHA, 'papel' => Papel::Gestor,
+            'escola_id' => $escola->id, 'email_verified_at' => now(),
+            'matricula_funcional' => 'MF-'.(++$sequencialFuncional),
         ]);
 
-        $usuario('Ana Souza (Secretaria)', 'admin@dem.local', Papel::Admin, null);
-        $usuario('Carlos Lima (Gestor)', 'gestor@dem.local', Papel::Gestor, $escola1);
-        $usuario('Beatriz Rocha (Gestora)', 'gestor2@dem.local', Papel::Gestor, $escola2);
-        $professor = $usuario('Paula Mendes (Professora)', 'professor@dem.local', Papel::Professor, $escola1);
-        $professor2 = $usuario('Rafael Costa (Professor)', 'professor2@dem.local', Papel::Professor, $escola1);
-        $professor3 = $usuario('Juliana Alves (Professora)', 'professor3@dem.local', Papel::Professor, $escola2);
+        // Perfil único: gestor da escola (também registra o diário)
+        $gestor = $usuario('Carlos Lima', 'gestor@dem.local', $escola1);
+        $usuario('Paula Mendes', 'gestor3@dem.local', $escola1);
+        $usuario('Beatriz Rocha', 'gestor2@dem.local', $escola2);
 
         $turmas = [
             [$escola1, '5º ano A', '5º ano', 'matutino'],
@@ -109,20 +107,21 @@ class DemoSeeder extends Seeder
             $criadas[$nome] = $turma;
         }
 
-        $alocar = fn (Turma $t, string $disc, User $p) => Alocacao::query()->create([
-            'turma_id' => $t->id, 'disciplina_id' => $disciplinas[$disc]->id, 'professor_id' => $p->id,
+        // Disciplinas de cada turma (cada uma tem o seu diário)
+        $alocar = fn (Turma $t, string $disc) => Alocacao::query()->create([
+            'turma_id' => $t->id, 'disciplina_id' => $disciplinas[$disc]->id,
         ]);
 
-        $mat5a = $alocar($criadas['5º ano A'], 'MAT', $professor);
-        $alocar($criadas['5º ano A'], 'CIE', $professor);
-        $alocar($criadas['6º ano A'], 'MAT', $professor);
-        $alocar($criadas['5º ano A'], 'LP', $professor2);
-        $alocar($criadas['6º ano A'], 'LP', $professor2);
-        $alocar($criadas['4º ano A'], 'LP', $professor3);
-        $alocar($criadas['5º ano B'], 'MAT', $professor3);
+        $mat5a = $alocar($criadas['5º ano A'], 'MAT');
+        $alocar($criadas['5º ano A'], 'CIE');
+        $alocar($criadas['5º ano A'], 'LP');
+        $alocar($criadas['6º ano A'], 'MAT');
+        $alocar($criadas['6º ano A'], 'LP');
+        $alocar($criadas['4º ano A'], 'LP');
+        $alocar($criadas['5º ano B'], 'MAT');
 
-        // Diário de exemplo da professora demo (5º ano A · Matemática), lançado pelos casos de uso
-        $ctx = new ContextoUsuario($professor->id, Papel::Professor, $escola1->id);
+        // Diário de exemplo (5º ano A · Matemática), lançado pelos casos de uso
+        $ctx = new ContextoUsuario($gestor->id, Papel::Gestor, $escola1->id);
         $matriculas = Matricula::query()->where('turma_id', $criadas['5º ano A']->id)->orderBy('numero_chamada')->get();
         $conteudos = ['Frações: conceito e representação', 'Frações equivalentes', 'Comparação de frações'];
 

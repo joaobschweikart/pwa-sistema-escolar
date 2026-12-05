@@ -1,12 +1,12 @@
 /**
- * pwa.ui — Diário do professor (app shell offline-first).
+ * pwa.ui — Diário (app shell offline-first) das turmas da escola do gestor.
  *
  * Todos os lançamentos (aula, frequência e nota) entram primeiro na fila do
  * IndexedDB e depois são enviados em lote para POST /api/v1/sync. Assim o
  * fluxo é o mesmo com ou sem internet: a tela nunca espera pela rede.
  */
 import Alpine from 'alpinejs';
-import { lerMeta, gravarMeta, lerTurmas, substituirTurmas, lerFila, enfileirar, limparTudo } from '../offline/db.js';
+import { lerMeta, gravarMeta, lerTurmas, substituirTurmas, lerFila, enfileirar } from '../offline/db.js';
 import { sincronizar, agendarSincronizacaoEmSegundoPlano, SessaoExpiradaError } from '../offline/sync.js';
 import { uuid } from '../offline/uuid.js';
 
@@ -23,7 +23,7 @@ function situacao(media, frequencia, criterios) {
 }
 
 document.addEventListener('alpine:init', () => {
-    Alpine.data('diarioProfessor', (usuarioId, usuarioNome) => ({
+    Alpine.data('diario', (usuarioId, usuarioNome) => ({
         usuario: { id: Number(usuarioId), nome: usuarioNome },
         online: navigator.onLine,
         carregando: true,
@@ -77,7 +77,7 @@ document.addEventListener('alpine:init', () => {
         async prepararUsuario() {
             const anterior = await lerMeta('usuarioId');
             if (anterior && anterior !== this.usuario.id) {
-                // Outro professor usa este dispositivo: descarta o cache de turmas do anterior.
+                // Outro usuário usa este dispositivo: descarta o cache de turmas do anterior.
                 // A fila dele é mantida (filtrada por usuário) e só é enviada com a sessão dele.
                 await substituirTurmas([]);
                 await gravarMeta('token', null);
@@ -94,14 +94,14 @@ document.addEventListener('alpine:init', () => {
             this.sessaoExpirada = Boolean(await lerMeta('sessaoExpirada'));
         },
 
-        /** Garante que a página /professor esteja no cache para abrir offline. */
+        /** Garante que a página /diario esteja no cache para abrir offline. */
         async garantirShellEmCache() {
             try {
                 if (!('caches' in window)) return;
                 const cache = await caches.open(CACHE_SHELL);
-                if (await cache.match('/professor')) return;
-                const resposta = await fetch('/professor', { credentials: 'same-origin' });
-                if (resposta.ok && resposta.headers.get('X-DEM-Shell') === '1') await cache.put('/professor', resposta);
+                if (await cache.match('/diario')) return;
+                const resposta = await fetch('/diario', { credentials: 'same-origin' });
+                if (resposta.ok && resposta.headers.get('X-DEM-Shell') === '1') await cache.put('/diario', resposta);
             } catch {
                 /* sem impacto: o service worker também guarda a página */
             }
@@ -145,7 +145,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         async atualizarDoServidor() {
-            const resposta = await this.api('/professor/dados');
+            const resposta = await this.api('/offline/dados');
             if (!resposta.ok) throw new Error(`Não foi possível baixar as turmas (HTTP ${resposta.status}).`);
             const dados = await resposta.json();
             await substituirTurmas(dados.alocacoes);
@@ -457,33 +457,13 @@ document.addEventListener('alpine:init', () => {
             });
         },
 
-        // ---------- instalação e saída ----------
+        // ---------- instalação ----------
 
         async instalar() {
             if (!this.promptInstalacao) return;
             this.promptInstalacao.prompt();
             await this.promptInstalacao.userChoice;
             this.promptInstalacao = null;
-        },
-
-        async sair() {
-            if (this.fila.length && this.online) await this.sincronizarAgora();
-            if (this.fila.length && !confirm(`Há ${this.fila.length} lançamento(s) ainda não sincronizado(s). Se sair agora eles serão perdidos. Deseja sair mesmo assim?`)) {
-                return;
-            }
-            try {
-                const token = await lerMeta('token');
-                if (token && this.online) {
-                    await fetch('/api/v1/auth/token', { method: 'DELETE', headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } });
-                }
-            } catch {
-                /* o servidor também revoga o token no logout */
-            }
-            await limparTudo();
-            navigator.serviceWorker?.controller?.postMessage({ tipo: 'limpar-cache' });
-            const form = this.$refs.formSair;
-            form.dataset.limpo = '1';
-            form.submit();
         },
     }));
 });

@@ -10,7 +10,7 @@ use Tests\Support\Cenario;
 
 it('aplica um lote com aula, frequência e nota', function () {
     $c = Cenario::criar();
-    comoApi($c->professor);
+    comoApi($c->colega);
     $aulaId = (string) Str::uuid();
 
     $this->postJson('/api/v1/sync', ['operacoes' => [
@@ -30,7 +30,7 @@ it('aplica um lote com aula, frequência e nota', function () {
 
 it('é idempotente: o mesmo lote enviado 2 vezes produz 1 efeito', function () {
     $c = Cenario::criar();
-    comoApi($c->professor);
+    comoApi($c->colega);
     $aulaId = (string) Str::uuid();
     $lote = ['operacoes' => [
         operacao('aula.registrar', ['aula_id' => $aulaId, 'alocacao_id' => $c->alocacao->id, 'data' => '2026-11-20', 'conteudo' => 'Frações']),
@@ -53,7 +53,7 @@ it('é idempotente: o mesmo lote enviado 2 vezes produz 1 efeito', function () {
 
 it('reenvio parcial: operações já processadas são ignoradas e as novas aplicadas', function () {
     $c = Cenario::criar();
-    comoApi($c->professor);
+    comoApi($c->colega);
     $op1 = operacao('nota.lancar', ['avaliacao_id' => $c->avaliacao->id, 'matricula_id' => $c->matriculas[0]->id, 'valor' => 6]);
     $op2 = operacao('nota.lancar', ['avaliacao_id' => $c->avaliacao->id, 'matricula_id' => $c->matriculas[1]->id, 'valor' => 9]);
 
@@ -68,7 +68,7 @@ it('reenvio parcial: operações já processadas são ignoradas e as novas aplic
 
 it('rejeita operação com dados inválidos sem bloquear o restante do lote', function () {
     $c = Cenario::criar();
-    comoApi($c->professor);
+    comoApi($c->colega);
 
     $this->postJson('/api/v1/sync', ['operacoes' => [
         operacao('nota.lancar', ['avaliacao_id' => $c->avaliacao->id, 'matricula_id' => $c->matriculas[0]->id, 'valor' => 15]),
@@ -81,7 +81,7 @@ it('rejeita operação com dados inválidos sem bloquear o restante do lote', fu
 
 it('valida a estrutura do lote', function () {
     $c = Cenario::criar();
-    comoApi($c->professor);
+    comoApi($c->colega);
     $uuid = (string) Str::uuid();
 
     $this->postJson('/api/v1/sync', ['operacoes' => []])->assertUnprocessable();

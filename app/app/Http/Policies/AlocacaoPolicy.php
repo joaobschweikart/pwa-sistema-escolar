@@ -9,7 +9,7 @@ use App\Infrastructure\Persistence\Models\Alocacao;
 use App\Infrastructure\Persistence\Models\User;
 
 /**
- * Vínculo professor ↔ turma/disciplina.
+ * Disciplina de uma turma (diário).
  */
 final readonly class AlocacaoPolicy
 {
@@ -17,28 +17,22 @@ final readonly class AlocacaoPolicy
 
     public function view(User $user, Alocacao $alocacao): bool
     {
-        return $this->regra->podeConsultarAlocacao(
-            $user->papel,
-            $user->id,
-            $user->escola_id,
-            $alocacao->turma->escola_id,
-            $alocacao->professor_id,
-        );
+        return $this->regra->podeRegistrarDiario($user->escola_id, $alocacao->turma->escola_id);
     }
 
-    /** Registrar aula, frequência, avaliações e notas: só o professor vinculado. */
+    /** Registrar aula, frequência, avaliações e notas: o gestor da escola da turma. */
     public function registrarDiario(User $user, Alocacao $alocacao): bool
     {
-        return $this->regra->podeRegistrarDiario($user->papel, $user->id, $alocacao->professor_id);
+        return $this->view($user, $alocacao);
     }
 
     public function create(User $user): bool
     {
-        return ! $user->ehProfessor();
+        return true;
     }
 
     public function delete(User $user, Alocacao $alocacao): bool
     {
-        return $this->regra->podeGerirEscola($user->papel, $user->escola_id, $alocacao->turma->escola_id);
+        return $this->regra->podeGerirEscola($user->escola_id, $alocacao->turma->escola_id);
     }
 }

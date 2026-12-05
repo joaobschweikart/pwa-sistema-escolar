@@ -46,7 +46,7 @@ usa GitHub Actions (`.github/workflows/`). Os nomes de recursos seguem a modelag
 | Deploy | GitHub Actions → OIDC → ECR → aprovação manual → AWS Systems Manager (Run Command, nó híbrido) |
 | Segredos | AWS Systems Manager Parameter Store (`SecureString`, `/dem/prod/*`) |
 | Backup | `mysqldump` diário → Lightsail Object Storage `dem-backups` (retenção de 30 dias) |
-| E-mail | não utilizado: a senha esquecida é redefinida pelo gestor ou admin na tela de usuários, o que dispensa SES, DKIM e credencial SMTP |
+| E-mail | não utilizado: a senha esquecida é redefinida por outro gestor da escola na tela de usuários, o que dispensa SES, DKIM e credencial SMTP |
 | Monitoramento | Amazon CloudWatch (logs dos containers do DEM e métricas do agente, dentro do nível gratuito) e healthcheck; alarmes e Budgets disponíveis nos scripts, mas não ativados (custo adicional zero) |
 | Memória do DEM | tetos de 32 + 256 + 320 MB; uso real medido de ~290 MB |
 | Custo adicional do DEM | cerca de **US$ 1 por mês** (bucket de backups) + centavos de ECR; instância dedicada: ~US$ 15 a 17 (seção 11) |
@@ -86,11 +86,21 @@ Como o risco foi mitigado:
 ### 2.2 Decisão: sem recuperação de senha por e-mail
 
 A modelagem previa redefinir a senha por link enviado pelo Amazon SES. Na implantação, essa função foi
-retirada: quem esquece a senha pede ao gestor da escola (ou ao admin da Secretaria), que define uma nova
-em *Gestão › Usuários*. Isso elimina a identidade SES, os registros DKIM no DNS, a saída do *sandbox* e a
+retirada: quem esquece a senha pede a outro gestor da escola, que define uma nova em *Usuários*. Isso elimina a identidade SES, os registros DKIM no DNS, a saída do *sandbox* e a
 única credencial SMTP do projeto. O sistema deixa de enviar e-mail (driver `log`), o que reduz a
 superfície de ataque e o custo. Para uma rede municipal, em que todo usuário é cadastrado pela própria
-Secretaria, o fluxo administrativo é suficiente.
+escola, o fluxo administrativo é suficiente.
+
+### 2.3 Decisão: perfil único de gestor
+
+A modelagem previa três perfis (Admin da Secretaria, Gestor Escolar e Professor), com uma tela própria
+para o professor. Na implantação, o sistema foi simplificado para **um único perfil, o Gestor Escolar**,
+e uma **única interface**. O gestor administra os cadastros da sua escola e também registra o diário
+(aula, frequência e notas) de qualquer turma dela, inclusive **offline**: a tela *Diário* é o app shell
+da PWA, com a fila no IndexedDB e a sincronização em lote. A regra de acesso passou a ser a escola do
+usuário: cada gestor vê e altera somente os dados da própria escola. A alocação deixou de ter professor
+e virou a disciplina da turma, que é a unidade do diário. A migração `perfil_unico_gestor` converte os
+dados existentes.
 
 ## 3. Modelo de serviço: IaaS, PaaS e SaaS
 
@@ -142,7 +152,7 @@ Lightsail parte de US$ 15/mês, o que dobraria o custo sem ganho perceptível pa
   Todos os recursos de apoio (ECR, SSM, Parameter Store, CloudWatch, bucket) foram criados na mesma
   região, o que evita tráfego entre regiões.
 - **Latência:** a ida e volta Brasil–Virgínia acrescenta cerca de 120 a 150 ms por requisição. Para o
-  DEM isso é pouco relevante, porque o professor trabalha offline e a sincronização é em lote.
+  DEM isso é pouco relevante, porque o diário funciona offline e a sincronização é em lote.
 - **Residência de dados:** com `us-east-1` os dados ficam nos EUA. Isso é aceitável para a validação
   acadêmica com **dados fictícios**, mas não para dados reais de crianças e adolescentes. Para uso real,
   a recomendação da modelagem continua valendo: `sa-east-1` (São Paulo), com os mesmos scripts
@@ -223,7 +233,7 @@ A aplicação confia nos cabeçalhos `X-Forwarded-*` vindos das redes Docker (bo
 ## 6. Rede, portas e TLS
 
 ```
-Professor (navegador com a PWA)
+Gestor (navegador com a PWA)
    |  HTTPS 443
    v
 [Firewall Lightsail] --> mestra_nginx (borda: TLS 1.2/1.3, HSTS)
@@ -277,9 +287,9 @@ no repositório da outra aplicação. No modo dedicado, o próprio `dem-nginx` t
 - **Isolamento na instância compartilhada:** containers, redes internas, banco, volumes, usuário de banco
   e segredos exclusivos do DEM. O nó SSM e a role de deploy só alcançam recursos com a tag `Projeto=dem`.
 - **Aplicação:**
-  - autorização por papel (Admin da Secretaria, Gestor Escolar e Professor) e por vínculo
-    professor↔turma/disciplina, com Policies e regras de domínio cobertas por testes;
-  - senhas com bcrypt; a senha esquecida é redefinida pelo gestor ou admin (não há link de redefinição por e-mail);
+  - autorização pela escola do usuário (perfil único de gestor), com Policies e regras de domínio
+    cobertas por testes;
+  - senhas com bcrypt; a senha esquecida é redefinida por outro gestor (não há link de redefinição por e-mail);
   - *rate limit* de 120 req/min na API, 30 lotes de sync/min e 5 tentativas de login/min;
   - CSRF nas telas web, cookies de sessão `Secure`/`HttpOnly` e tokens Sanctum com validade de 30 dias,
     revogados no logout;
@@ -287,8 +297,8 @@ no repositório da outra aplicação. No modo dedicado, o próprio `dem-nginx` t
 - **Integridade das notas:** cada alteração gera um registro **imutável** de auditoria (quem, quando,
   valor anterior e novo, origem). Um conflito de nota nunca é aplicado automaticamente: a decisão é do
   gestor.
-- **Dispositivo do professor:** o cache guarda somente as turmas do próprio professor. O IndexedDB e o
-  Cache Storage são **apagados no logout** (verificado no teste E2E). Se outro professor entrar no mesmo
+- **Dispositivo do usuário:** o cache guarda somente as turmas da escola do gestor. O IndexedDB e o
+  Cache Storage são **apagados no logout** (verificado no teste E2E). Se outro usuário entrar no mesmo
   aparelho, o cache de turmas do anterior é descartado.
 - **Backups:** trafegam por HTTPS, ficam criptografados em repouso no S3, têm retenção de 30 dias e o
   arquivo leva um checksum SHA-256.
@@ -304,7 +314,7 @@ no repositório da outra aplicação. No modo dedicado, o próprio `dem-nginx` t
   aluno, responsável, frequência e notas. Não há dados sensíveis de saúde nem biometria.
 - **Residência:** nesta entrega, dados **fictícios** e backups ficam em `us-east-1`. Para dados reais, a
   implantação deve ir para `sa-east-1` (Brasil), em instância dedicada.
-- **Segregação:** cada escola só enxerga seus dados, e cada professor só vê as próprias turmas.
+- **Segregação:** cada escola só enxerga seus dados.
 - **Rastreabilidade:** auditoria de notas, logs de deploy e de backup no CloudWatch.
 - **Ciclo de vida:** retenção de backups de 30 dias. A guarda de longo prazo do registro escolar segue a
   norma educacional e é feita pelo próprio banco.
@@ -369,7 +379,7 @@ Disparada por tag `vX.Y.Z`:
 | Instância inteira | snapshot automático do Lightsail | opcional (na instância compartilhada depende do dono; no modo dedicado, ativado) | 7 snapshots | Lightsail |
 | Aplicação | imagens imutáveis no ECR | a cada tag | 5 versões | ECR |
 | Configuração | Parameter Store + código no Git | a cada alteração | histórico de versões | AWS / GitHub |
-| Lançamentos offline | fila no IndexedDB do professor | até sincronizar | até o envio | dispositivo |
+| Lançamentos offline | fila no IndexedDB do aparelho | até sincronizar | até o envio | dispositivo |
 
 - **RPO de 24 h:** no pior caso perdem-se os lançamentos do dia que já tinham sincronizado. Na prática a
   perda é menor, porque o que ainda estava offline continua na fila dos aparelhos e é reenviado (os lotes
@@ -443,7 +453,7 @@ logo no início e use o plano pago antes de inserir dados reais. Confira as cond
 
 ## 12. Escalabilidade e migração para EC2
 
-**Capacidade atual:** no pico (início das aulas), 400 professores sincronizam lotes pequenos (dezenas de
+**Capacidade atual:** no pico (início das aulas), 400 usuários sincronizam lotes pequenos (dezenas de
 operações, cerca de 50 a 300 ms cada). Mesmo que todos sincronizassem no mesmo minuto, seriam algumas
 requisições por segundo, bem dentro de 12 processos PHP-FPM. Os dados de um município (9.000 alunos,
 cerca de 200 dias letivos de frequência) somam poucos GB no MySQL.
@@ -528,7 +538,8 @@ responsiva, a versão mobile é uma PWA que registra aula, frequência e notas s
 atende tanto a PWA quanto integrações futuras. Toda a infraestrutura está descrita como código no
 repositório, do provisionamento na AWS ao deploy com aprovação manual e rollback automático.
 
-Os desvios em relação à modelagem foram decisões de custo e simplicidade, documentadas nas seções 2.1 e
-2.2: o uso de uma instância compartilhada em `us-east-1` e a troca da recuperação de senha por e-mail
-pela redefinição feita pelo gestor. A instância dedicada em `sa-east-1` continua implementada nos
+Os desvios em relação à modelagem foram decisões de custo e simplicidade, documentadas nas seções 2.1 a
+2.3: o uso de uma instância compartilhada em `us-east-1`, a troca da recuperação de senha por e-mail
+pela redefinição feita pelo gestor e o perfil único de gestor, que registra o diário (inclusive offline)
+na mesma interface em que administra a escola. A instância dedicada em `sa-east-1` continua implementada nos
 scripts e é o caminho recomendado antes de a secretaria inserir dados reais de alunos.

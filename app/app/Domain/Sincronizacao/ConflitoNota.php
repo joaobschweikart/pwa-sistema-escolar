@@ -15,7 +15,7 @@ final readonly class ConflitoNota
         public string $operacaoUuid,
         public int $avaliacaoId,
         public int $matriculaId,
-        public int $professorId,
+        public int $usuarioId,
         public float $valorServidor,
         public float $valorProposto,
         public int $versaoBase,

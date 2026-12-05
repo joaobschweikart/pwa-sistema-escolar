@@ -21,7 +21,7 @@ class ConflitoNotaResource extends JsonResource
             'turma' => $this->avaliacao->alocacao->turma->nome,
             'disciplina' => $this->avaliacao->alocacao->disciplina->nome,
             'aluno' => ['matricula_id' => $this->matricula_id, 'nome' => $this->matricula->aluno->nome],
-            'professor' => $this->professor->name,
+            'proposto_por' => $this->usuario->name,
             'valor_servidor' => $this->valor_servidor,
             'valor_proposto' => $this->valor_proposto,
             'versao_base' => $this->versao_base,

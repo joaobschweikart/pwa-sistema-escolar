@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Web\Gestao;
 
-use App\Domain\Shared\Papel;
 use App\Http\Controllers\Controller;
 use App\Infrastructure\Persistence\Models\Alocacao;
 use App\Infrastructure\Persistence\Models\Aluno;
@@ -20,7 +19,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Turmas, matrículas e vínculos professor ↔ disciplina.
+ * Turmas, matrículas e disciplinas de cada turma (diários).
  */
 class TurmaController extends Controller
 {
@@ -57,7 +56,7 @@ class TurmaController extends Controller
         $turma->load([
             'escola',
             'matriculas' => fn ($q) => $q->with('aluno')->orderBy('numero_chamada'),
-            'alocacoes' => fn ($q) => $q->with(['disciplina', 'professor']),
+            'alocacoes' => fn ($q) => $q->with(['disciplina']),
         ]);
 
         $matriculados = $turma->matriculas->pluck('aluno_id');
@@ -66,7 +65,6 @@ class TurmaController extends Controller
             'turma' => $turma,
             'alunosDisponiveis' => Aluno::query()->where('escola_id', $turma->escola_id)->whereNotIn('id', $matriculados)->orderBy('nome')->get(),
             'disciplinasDisponiveis' => Disciplina::query()->whereNotIn('id', $turma->alocacoes->pluck('disciplina_id'))->orderBy('nome')->get(),
-            'professores' => User::query()->where('papel', Papel::Professor)->where('escola_id', $turma->escola_id)->where('ativo', true)->orderBy('name')->get(),
         ]);
     }
 
@@ -128,12 +126,11 @@ class TurmaController extends Controller
         $this->authorize('update', $turma);
         $dados = $request->validate([
             'disciplina_id' => ['required', 'exists:disciplinas,id', Rule::unique('alocacoes')->where('turma_id', $turma->id)],
-            'professor_id' => ['required', Rule::exists('users', 'id')->where('papel', Papel::Professor->value)->where('escola_id', $turma->escola_id)],
         ]);
 
         $turma->alocacoes()->create($dados);
 
-        return back()->with('status', 'Professor vinculado à disciplina.');
+        return back()->with('status', 'Disciplina adicionada à turma.');
     }
 
     public function desvincular(Alocacao $alocacao): RedirectResponse
@@ -141,12 +138,12 @@ class TurmaController extends Controller
         $this->authorize('delete', $alocacao);
 
         if ($alocacao->aulas()->exists() || $alocacao->avaliacoes()->exists()) {
-            return back()->withErrors(['geral' => 'O vínculo já possui diário registrado e não pode ser removido.']);
+            return back()->withErrors(['geral' => 'A disciplina já possui diário registrado e não pode ser removida da turma.']);
         }
 
         $alocacao->delete();
 
-        return back()->with('status', 'Vínculo removido.');
+        return back()->with('status', 'Disciplina removida da turma.');
     }
 
     /** @return array<string, mixed> */
@@ -154,16 +151,13 @@ class TurmaController extends Controller
     {
         $usuario = $this->usuario($request);
         $dados = $request->validate([
-            'escola_id' => [$usuario->ehAdmin() ? 'required' : 'nullable', 'exists:escolas,id'],
             'nome' => ['required', 'string', 'max:60'],
             'serie' => ['required', 'string', 'max:40'],
             'turno' => ['required', Rule::in(array_keys(Turma::TURNOS))],
             'ano_letivo' => ['required', 'integer', 'between:2000,2100'],
         ]);
 
-        if (! $usuario->ehAdmin()) {
-            $dados['escola_id'] = $usuario->escola_id;
-        }
+        $dados['escola_id'] = $usuario->escola_id;
 
         return $dados;
     }
@@ -173,7 +167,7 @@ class TurmaController extends Controller
     {
         $usuario = $this->usuario($request);
 
-        return $usuario->ehAdmin() ? Escola::query()->orderBy('nome')->get() : Escola::query()->whereKey($usuario->escola_id)->get();
+        return Escola::query()->whereKey($usuario->escola_id)->get();
     }
 
     private function usuario(Request $request): User

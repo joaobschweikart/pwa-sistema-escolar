@@ -25,24 +25,15 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
-            'papel' => Papel::Professor,
+            'papel' => Papel::Gestor,
+            'escola_id' => Escola::factory(),
             'ativo' => true,
             'remember_token' => Str::random(10),
         ];
     }
 
-    public function admin(): static
-    {
-        return $this->state(fn () => ['papel' => Papel::Admin, 'escola_id' => null]);
-    }
-
     public function gestor(?Escola $escola = null): static
     {
         return $this->state(fn () => ['papel' => Papel::Gestor, 'escola_id' => $escola->id ?? Escola::factory()]);
-    }
-
-    public function professor(?Escola $escola = null): static
-    {
-        return $this->state(fn () => ['papel' => Papel::Professor, 'escola_id' => $escola->id ?? Escola::factory()]);
     }
 }

@@ -6,35 +6,30 @@
     </x-cabecalho>
 
     <div class="grid gap-6 lg:grid-cols-5">
-        {{-- Disciplinas e professores --}}
+        {{-- Disciplinas da turma (cada uma tem o seu diário) --}}
         <section class="lg:col-span-2">
-            <h2 class="mb-3 text-base font-semibold">Disciplinas e professores</h2>
+            <h2 class="mb-3 text-base font-semibold">Disciplinas</h2>
             <ul class="space-y-2">
                 @forelse ($turma->alocacoes as $al)
                     <li class="cartao flex items-center justify-between gap-2 p-3">
-                        <div class="min-w-0">
-                            <p class="font-medium">{{ $al->disciplina->nome }}</p>
-                            <p class="truncate text-sm text-slate-600">{{ $al->professor->name }}</p>
-                        </div>
+                        <p class="min-w-0 font-medium">{{ $al->disciplina->nome }}</p>
                         <div class="flex shrink-0 items-center">
                             <a href="{{ route('gestao.diario.show', $al) }}" class="btn-fantasma px-3" title="Diário e boletim"><x-icone nome="grafico" /><span class="sr-only">Diário e boletim</span></a>
-                            <form method="POST" action="{{ route('gestao.alocacoes.destroy', $al) }}" onsubmit="return confirm('Remover este vínculo?')">
+                            <form method="POST" action="{{ route('gestao.alocacoes.destroy', $al) }}" onsubmit="return confirm('Remover esta disciplina da turma?')">
                                 @csrf @method('DELETE')
-                                <button class="btn-fantasma px-3 text-red-700" title="Remover vínculo"><x-icone nome="x" /><span class="sr-only">Remover vínculo</span></button>
+                                <button class="btn-fantasma px-3 text-red-700" title="Remover disciplina"><x-icone nome="x" /><span class="sr-only">Remover disciplina</span></button>
                             </form>
                         </div>
                     </li>
                 @empty
-                    <li><x-vazio texto="Nenhuma disciplina vinculada." /></li>
+                    <li><x-vazio texto="Nenhuma disciplina na turma." /></li>
                 @endforelse
             </ul>
-            @if ($disciplinasDisponiveis->isNotEmpty() && $professores->isNotEmpty())
+            @if ($disciplinasDisponiveis->isNotEmpty())
                 <form method="POST" action="{{ route('gestao.turmas.vincular', $turma) }}" class="cartao mt-3 space-y-3 p-4">
                     @csrf
-                    <p class="text-sm font-semibold">Vincular professor</p>
-                    <x-selecao nome="disciplina_id" rotulo="Disciplina" :opcoes="$disciplinasDisponiveis->pluck('nome', 'id')" obrigatorio />
-                    <x-selecao nome="professor_id" rotulo="Professor" :opcoes="$professores->pluck('name', 'id')" obrigatorio />
-                    <button class="btn-primario w-full">Vincular</button>
+                    <x-selecao nome="disciplina_id" rotulo="Adicionar disciplina" :opcoes="$disciplinasDisponiveis->pluck('nome', 'id')" obrigatorio />
+                    <button class="btn-primario w-full"><x-icone nome="mais" /> Adicionar</button>
                 </form>
             @endif
         </section>

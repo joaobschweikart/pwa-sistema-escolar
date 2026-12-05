@@ -79,16 +79,13 @@ class AlunoController extends Controller
     {
         $usuario = $this->usuario($request);
         $dados = $request->validate([
-            'escola_id' => [$usuario->ehAdmin() ? 'required' : 'nullable', 'exists:escolas,id'],
             'nome' => ['required', 'string', 'max:255'],
             'codigo' => ['required', 'string', 'max:20', Rule::unique('alunos', 'codigo')->ignore($aluno?->id)],
             'data_nascimento' => ['required', 'date', 'before:today'],
             'responsavel' => ['nullable', 'string', 'max:255'],
         ]);
 
-        if (! $usuario->ehAdmin()) {
-            $dados['escola_id'] = $usuario->escola_id;
-        }
+        $dados['escola_id'] = $usuario->escola_id;
 
         return $dados;
     }
@@ -98,7 +95,7 @@ class AlunoController extends Controller
     {
         $usuario = $this->usuario($request);
 
-        return $usuario->ehAdmin() ? Escola::query()->orderBy('nome')->get() : Escola::query()->whereKey($usuario->escola_id)->get();
+        return Escola::query()->whereKey($usuario->escola_id)->get();
     }
 
     private function usuario(Request $request): User

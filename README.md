@@ -32,14 +32,14 @@ O DEM resolve isso com uma PWA que funciona offline e sincroniza em lotes idempo
 
 ## Funcionalidades
 
-- **Papéis:** Admin da Secretaria (toda a rede), Gestor Escolar (a própria escola) e Professor (somente
-  as turmas/disciplinas em que está vinculado).
-- **Cadastros:** escolas, professores e usuários, turmas, disciplinas, alunos, matrículas e vínculos
-  professor↔turma/disciplina.
+- **Perfil único:** o Gestor Escolar. Ele administra a própria escola e também registra o diário de
+  qualquer turma dela, numa única interface (sem telas separadas por perfil).
+- **Cadastros:** escola, usuários (gestores), turmas, disciplinas, alunos, matrículas e disciplinas de
+  cada turma.
 - **Diário:** aula (conteúdo) e chamada; avaliações com peso e bimestre; lançamento de notas; boletim com
   média ponderada, frequência e situação (padrão: média ≥ 6,0 e frequência ≥ 75%, conforme LDB art. 24, VI;
   valores configuráveis).
-- **Offline (professor):** registra aula, frequência e nota sem conexão; recarregar a página offline
+- **Offline (tela Diário):** registra aula, frequência e nota sem conexão; recarregar a página offline
   funciona; a sincronização é automática quando a rede volta.
 - **Sincronização no servidor:**
   - o UUID da operação é chave única, então reenviar o mesmo lote não duplica nada;
@@ -47,7 +47,7 @@ O DEM resolve isso com uma PWA que funciona offline e sincroniza em lotes idempo
   - aula e frequência resolvem conflito por *last-write-wins*;
   - **conflito de nota não é aplicado** e vai para a tela de conflitos do gestor.
 - **Auditoria** imutável de toda alteração de nota (quem, quando, valor antigo e novo, origem).
-- **Senha esquecida:** não há recuperação por e-mail; o gestor da escola (ou o admin) redefine a senha em *Gestão › Usuários*. Assim o sistema não depende de serviço de e-mail.
+- **Senha esquecida:** não há recuperação por e-mail; outro gestor da escola redefine a senha em *Usuários*. Assim o sistema não depende de serviço de e-mail.
 
 ## Stack
 
@@ -60,7 +60,7 @@ Monolito modular em camadas, com os mesmos pacotes da modelagem:
 
 | Pacote (modelagem) | Código |
 |---|---|
-| `pwa.ui` | `app/resources/views`, `app/resources/js/app.js`, `app/resources/js/professor/` |
+| `pwa.ui` | `app/resources/views`, `app/resources/js/app.js`, `app/resources/js/diario/` |
 | `pwa.offline` | `app/resources/js/sw.js`, `app/resources/js/offline/` (IndexedDB, fila e sync) |
 | `app.http` | `app/app/Http` (controllers, FormRequests, Resources, Policies) |
 | `app.application` | `app/app/Application` (casos de uso: registrar aula/frequência, lançar nota, processar lote, resolver conflito, boletim) |
@@ -90,7 +90,7 @@ as migrações e carrega os dados de demonstração (cerca de 2 a 4 minutos).
 | Endereço | O que é |
 |---|---|
 | <http://localhost:8080> | aplicação (login) |
-| <http://localhost:8080/professor> | PWA do professor |
+| <http://localhost:8080/diario> | Diário (tela que funciona offline) |
 | <http://localhost:8080/docs/api> | documentação da API (OpenAPI/Scramble) |
 | <http://localhost:8080/api/health> | healthcheck |
 | `127.0.0.1:3308` | MySQL local (usuário `dem`, senha `dem_dev_password`) |
@@ -102,24 +102,21 @@ Para recriar os dados de demonstração: `docker compose exec php-fpm php artisa
 
 Todas as contas usam a senha **`dem@2026`**. Os dados são fictícios.
 
-| Papel | E-mail | Escopo |
+| Usuário | E-mail | Escola |
 |---|---|---|
-| Admin da Secretaria | `admin@dem.local` | rede municipal inteira (2 escolas) |
-| Gestor Escolar | `gestor@dem.local` | EMEF Ipê Amarelo |
-| Gestora Escolar | `gestor2@dem.local` | EMEF Rio Bonito |
-| Professora | `professor@dem.local` | 5º ano A (Matemática e Ciências), 6º ano A (Matemática) |
-| Professor | `professor2@dem.local` | 5º e 6º ano A (Língua Portuguesa) |
-| Professora | `professor3@dem.local` | EMEF Rio Bonito |
+| Carlos Lima (gestor) | `gestor@dem.local` | EMEF Ipê Amarelo (5º e 6º ano A) |
+| Paula Mendes (gestora) | `gestor3@dem.local` | EMEF Ipê Amarelo |
+| Beatriz Rocha (gestora) | `gestor2@dem.local` | EMEF Rio Bonito |
 
 ### Testar o modo offline
 
-1. Entre como `professor@dem.local`. A PWA baixa as turmas e fica pronta para uso offline.
+1. Entre como `gestor@dem.local` e abra **Diário**. As turmas da escola são baixadas e ficam prontas para uso offline.
 2. No DevTools do Chrome, abra **Network → Offline** (ou desligue o Wi-Fi).
 3. Registre uma aula com a chamada e lance notas. O indicador mostra "Offline · N pendente(s)".
 4. Recarregue a página: o app abre a partir do cache.
-5. Volte a ficar online: os lançamentos sincronizam sozinhos. Como gestor, confira em **Auditoria**.
+5. Volte a ficar online: os lançamentos sincronizam sozinhos. Confira em **Auditoria de notas**.
 6. Para ver um conflito de nota: altere uma nota online, edite a mesma nota offline em outra aba ou
-   aparelho com o valor antigo em cache e sincronize. O conflito aparece em **Conflitos** para o gestor.
+   aparelho com o valor antigo em cache e sincronize. O conflito aparece em **Conflitos**.
 
 No celular, abra o site em HTTPS e use **Adicionar à tela inicial** (ou o botão "Instalar").
 
@@ -127,13 +124,13 @@ No celular, abra o site em HTTPS e use **Adicionar à tela inicial** (ou o botã
 
 - Autenticação: `POST /api/v1/auth/token` com `{email, password, dispositivo}` → `Authorization: Bearer <token>`.
 - Principais recursos: `escolas`, `turmas`, `alocacoes`, `aulas` (com `frequencia`), `avaliacoes` (com
-  `notas`), `alocacoes/{id}/boletim`, `professor/dados` (snapshot offline), `sync`, `conflitos` e
+  `notas`), `alocacoes/{id}/boletim`, `offline/dados` (snapshot offline), `sync`, `conflitos` e
   `auditoria/notas`.
 - Documentação interativa em `/docs/api` e especificação em `/docs/api.json`.
 
 ```bash
 TOKEN=$(curl -s -X POST localhost:8080/api/v1/auth/token -H 'Content-Type: application/json' \
-  -d '{"email":"professor@dem.local","password":"dem@2026","dispositivo":"curl"}' | jq -r .token)
+  -d '{"email":"gestor@dem.local","password":"dem@2026","dispositivo":"curl"}' | jq -r .token)
 curl -s localhost:8080/api/v1/alocacoes -H "Authorization: Bearer $TOKEN" | jq
 ```
 
@@ -153,7 +150,7 @@ Cobertura relevante:
 
 - unidade: média, frequência, situação, regras de acesso e resolvedor de conflitos;
 - feature: idempotência do sync (mesmo lote 2× = 1 efeito), *last-write-wins*, conflito de nota e
-  resolução, auditoria, policies (professor não acessa turma alheia) e todos os endpoints da API;
+  resolução, auditoria, policies (gestor não acessa dados de outra escola) e todos os endpoints da API;
 - E2E: login, **offline**, registro de aula/frequência/nota, **recarga offline**, sincronização
   conferida no banco, `start_url` offline, critérios de instalabilidade, limpeza no logout e viewport
   mobile.
@@ -162,7 +159,7 @@ Cobertura relevante:
 
 ```
 ├── app/                     código Laravel (aplicação, API, PWA e testes)
-├── doc/                     modelagem, diagramas, infraestrutura, prints e PDF da entrega
+├── doc/                     modelagem, diagramas, infraestrutura, prints e a entrega (PDF e Word)
 ├── docker/                  configurações de PHP-FPM, nginx, MySQL e supervisord
 ├── infra/                   provisionamento AWS (aws/) e scripts do servidor (server/)
 ├── .github/workflows/       ci.yml e cd.yml
@@ -176,9 +173,9 @@ Cobertura relevante:
 
 | Celular | Desktop |
 |---|---|
-| ![Turmas do professor (celular)](doc/prints/mobile-professor-turmas.png) | ![Turmas do professor (desktop)](doc/prints/desktop-professor-turmas.png) |
-| ![Chamada offline (celular)](doc/prints/mobile-professor-chamada-offline.png) | ![Chamada offline (desktop)](doc/prints/desktop-professor-chamada-offline.png) |
-| ![Lançamento pendente offline (celular)](doc/prints/mobile-professor-pendente-offline.png) | ![Lançamento pendente offline (desktop)](doc/prints/desktop-professor-pendente-offline.png) |
-| ![Conflitos de nota (celular)](doc/prints/mobile-gestor-conflitos.png) | ![Painel do gestor (desktop)](doc/prints/desktop-gestor-painel.png) |
+| ![Diário: turmas (celular)](doc/prints/mobile-diario-turmas.png) | ![Diário: turmas (desktop)](doc/prints/desktop-diario-turmas.png) |
+| ![Chamada offline (celular)](doc/prints/mobile-diario-chamada-offline.png) | ![Chamada offline (desktop)](doc/prints/desktop-diario-chamada-offline.png) |
+| ![Lançamento pendente offline (celular)](doc/prints/mobile-diario-pendente-offline.png) | ![Lançamento pendente offline (desktop)](doc/prints/desktop-diario-pendente-offline.png) |
+| ![Painel do gestor (celular)](doc/prints/mobile-gestor-painel.png) | ![Painel do gestor (desktop)](doc/prints/desktop-gestor-painel.png) |
 
 Mais telas em [`doc/prints/`](doc/prints/).

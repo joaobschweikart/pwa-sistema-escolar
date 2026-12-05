@@ -1,7 +1,6 @@
 import mysql from 'mysql2/promise';
 
 export const SENHA = 'dem@2026';
-export const ESTADO_PROFESSOR = 'tests/e2e/.auth/professor.json';
 export const ESTADO_GESTOR = 'tests/e2e/.auth/gestor.json';
 
 /** Consulta direta ao banco dem_db do ambiente local (verificação da sincronização). */
@@ -32,5 +31,5 @@ export async function entrar(page, email) {
 export async function aguardarOfflinePronto(page) {
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 15_000 });
-    await page.waitForFunction(async () => Boolean(await caches.match('/professor')), null, { timeout: 15_000, polling: 500 });
+    await page.waitForFunction(async () => Boolean(await caches.match('/diario')), null, { timeout: 15_000, polling: 500 });
 }

@@ -1,5 +1,5 @@
 <x-layouts.app titulo="Turmas">
-    <x-cabecalho titulo="Turmas" subtitulo="Turmas, matrículas e professores vinculados por disciplina.">
+    <x-cabecalho titulo="Turmas" subtitulo="Turmas, matrículas e disciplinas de cada turma.">
         <x-slot:acoes><a href="{{ route('gestao.turmas.create') }}" class="btn-primario"><x-icone nome="mais" /> Nova turma</a></x-slot:acoes>
     </x-cabecalho>
     @if ($turmas->isEmpty())

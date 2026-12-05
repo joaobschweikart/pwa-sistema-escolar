@@ -4,7 +4,6 @@ use App\Domain\Shared\Exceptions\AcessoNegado;
 use App\Domain\Shared\Exceptions\DadosInvalidos;
 use App\Domain\Shared\Exceptions\RegistroNaoEncontrado;
 use App\Http\Middleware\CabecalhoShellOffline;
-use App\Http\Middleware\ExigePapel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -21,7 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: ['172.16.0.0/12', '10.0.0.0/8', '192.168.0.0/16', '127.0.0.1']);
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('painel'));
-        $middleware->alias(['shell.offline' => CabecalhoShellOffline::class, 'papel' => ExigePapel::class]);
+        $middleware->alias(['shell.offline' => CabecalhoShellOffline::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

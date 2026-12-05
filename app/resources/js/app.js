@@ -3,7 +3,7 @@
  * worker, indicador de conexão e limpeza dos dados locais no logout.
  */
 import Alpine from 'alpinejs';
-import { limparTudo } from './offline/db.js';
+import { lerFila, limparTudo } from './offline/db.js';
 
 window.Alpine = Alpine;
 
@@ -29,6 +29,11 @@ document.addEventListener('submit', async (evento) => {
     const form = evento.target;
     if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-logout') || form.dataset.limpo) return;
     evento.preventDefault();
+    // Lançamentos do diário ainda não enviados seriam perdidos: pede confirmação
+    const pendentes = (await lerFila().catch(() => [])).length;
+    if (pendentes && !confirm(`Há ${pendentes} lançamento(s) do diário ainda não sincronizado(s). Se sair agora eles serão perdidos. Deseja sair mesmo assim?`)) {
+        return;
+    }
     try {
         await limparTudo();
     } finally {

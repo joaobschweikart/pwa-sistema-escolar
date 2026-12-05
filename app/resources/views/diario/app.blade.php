@@ -1,51 +1,54 @@
-<x-layouts.base titulo="Diário do professor" :vite="['resources/css/app.css', 'resources/js/app.js', 'resources/js/professor/app.js']">
-<div x-data="diarioProfessor(@js($usuario->id), @js($usuario->name))" class="min-h-full" data-testid="app-professor">
+<x-layouts.app titulo="Diário" :vite="['resources/css/app.css', 'resources/js/app.js', 'resources/js/diario/app.js']">
+<div x-data="diario(@js($usuario->id), @js($usuario->name))" class="mx-auto max-w-3xl" data-testid="app-diario">
 
-    {{-- Cabeçalho com status de conexão/sincronização --}}
-    <header class="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div class="mx-auto flex h-14 max-w-3xl items-center gap-2 px-4">
-            <a href="#/" class="flex min-h-11 items-center gap-2 font-bold text-marca-800">
-                <img src="/icons/icon.svg" alt="" class="size-8"><span class="hidden sm:inline">Diário DEM</span>
+    {{-- Barra do diário: abas, status de conexão/sincronização e ações --}}
+    <div class="mb-4 flex flex-wrap items-center gap-2">
+        <nav class="flex gap-1 rounded-xl bg-slate-200/70 p-1" aria-label="Seções do diário">
+            <a href="#/" class="flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold" :class="tela !== 'sincronizacao' ? 'bg-white text-marca-800 shadow-sm' : 'text-slate-600'">
+                <x-icone nome="turmas" class="size-5" /> Turmas
             </a>
-            <span class="selo ml-1" :class="statusConexao.classe" x-text="statusConexao.texto" data-testid="status-sync" role="status" aria-live="polite"></span>
-            <div class="ml-auto flex items-center gap-1">
-                <button type="button" x-show="promptInstalacao" x-cloak @click="instalar()" class="btn-fantasma px-3" title="Instalar aplicativo">
-                    <x-icone nome="baixar" /><span class="hidden sm:inline">Instalar</span>
-                </button>
-                <button type="button" @click="sincronizarAgora()" :disabled="!online || sincronizando" class="btn-fantasma px-3" title="Sincronizar agora" data-testid="botao-sincronizar">
-                    <x-icone nome="sincronizar" x-bind:class="sincronizando && 'animate-spin'" /><span class="sr-only">Sincronizar agora</span>
-                </button>
-                <button type="button" @click="sair()" class="btn-fantasma hidden px-3 md:inline-flex"><x-icone nome="sair" /> Sair</button>
-            </div>
+            <a href="#/sincronizacao" class="relative flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold" :class="tela === 'sincronizacao' ? 'bg-white text-marca-800 shadow-sm' : 'text-slate-600'" data-testid="nav-sincronizacao">
+                <x-icone nome="sincronizar" class="size-5" /> Sincronização
+                <span x-show="fila.length" x-cloak class="rounded-full bg-amber-500 px-1.5 text-[11px] font-bold text-white" x-text="fila.length" data-testid="badge-pendentes"></span>
+            </a>
+        </nav>
+        <span class="selo" :class="statusConexao.classe" x-text="statusConexao.texto" data-testid="status-sync" role="status" aria-live="polite"></span>
+        <div class="ml-auto flex items-center gap-1">
+            <button type="button" x-show="promptInstalacao" x-cloak @click="instalar()" class="btn-fantasma px-3" title="Instalar aplicativo">
+                <x-icone nome="baixar" /><span class="hidden sm:inline">Instalar</span>
+            </button>
+            <button type="button" @click="sincronizarAgora()" :disabled="!online || sincronizando" class="btn-fantasma px-3" title="Sincronizar agora" data-testid="botao-sincronizar">
+                <x-icone nome="sincronizar" x-bind:class="sincronizando && 'animate-spin'" /><span class="sr-only">Sincronizar agora</span>
+            </button>
         </div>
-    </header>
+    </div>
 
-    <div x-show="sessaoExpirada" x-cloak class="bg-red-50 px-4 py-3 text-sm text-red-900">
-        <div class="mx-auto flex max-w-3xl flex-wrap items-center gap-2">
+    <div x-show="sessaoExpirada" x-cloak class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900">
+        <div class="flex flex-wrap items-center gap-2">
             Sua sessão expirou. Os lançamentos continuam guardados neste aparelho.
             <a href="{{ route('login') }}" class="font-semibold underline">Entrar novamente para sincronizar</a>
         </div>
     </div>
-    <div x-show="!online" x-cloak class="bg-amber-50 px-4 py-2 text-sm text-amber-900" data-testid="aviso-offline">
-        <div class="mx-auto flex max-w-3xl items-center gap-2">
+    <div x-show="!online" x-cloak class="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="aviso-offline">
+        <div class="flex items-center gap-2">
             <x-icone nome="nuvem-off" class="size-5 shrink-0" />
             Sem conexão. Continue registrando normalmente: os lançamentos serão enviados quando a internet voltar.
         </div>
     </div>
 
-    <main class="com-nav-inferior mx-auto max-w-3xl px-4 py-5">
+    <div>
         <div x-show="carregando" class="space-y-3" aria-busy="true">
             <div class="h-20 animate-pulse rounded-xl bg-slate-200"></div>
             <div class="h-20 animate-pulse rounded-xl bg-slate-200"></div>
         </div>
 
-        {{-- ===================== Minhas turmas ===================== --}}
+        {{-- ===================== Turmas ===================== --}}
         <section x-show="!carregando && tela === 'turmas'" x-cloak>
-            <h1 class="text-xl font-bold">Minhas turmas</h1>
-            <p class="mb-4 text-sm text-slate-600">Olá, <span x-text="usuario.nome.split(' ')[0]"></span>. Escolha a turma para registrar aula, frequência e notas.</p>
+            <h1 class="text-xl font-bold">Diário</h1>
+            <p class="mb-4 text-sm text-slate-600">Escolha a turma e a disciplina para registrar aula, frequência e notas. Funciona também sem internet.</p>
             <template x-if="turmas.length === 0">
                 <div class="cartao p-6 text-center text-sm text-slate-600">
-                    <p x-show="online">Nenhuma turma vinculada a você. Procure o gestor da escola.</p>
+                    <p x-show="online">Nenhuma turma com disciplina cadastrada. Adicione as disciplinas em Turmas.</p>
                     <p x-show="!online">Suas turmas ainda não foram baixadas neste aparelho. Conecte-se à internet uma vez para usar o modo offline.</p>
                 </div>
             </template>
@@ -70,7 +73,7 @@
         <section x-show="!carregando && tela === 'turma' && alocacao" x-cloak>
             <template x-if="alocacao">
                 <div>
-                    <a href="#/" class="mb-2 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-marca-700"><x-icone nome="voltar" class="size-4" /> Minhas turmas</a>
+                    <a href="#/" class="mb-2 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-marca-700"><x-icone nome="voltar" class="size-4" /> Turmas</a>
                     <h1 class="text-xl font-bold" x-text="`${alocacao.turma.nome} · ${alocacao.disciplina.nome}`" data-testid="titulo-turma"></h1>
                     <p class="text-sm text-slate-600" x-text="alocacao.turma.escola"></p>
 
@@ -269,21 +272,7 @@
                 <li x-show="fila.length === 0" class="px-4 py-6 text-center text-slate-500">Nada pendente. Tudo foi enviado ao servidor.</li>
             </ul>
         </section>
-    </main>
-
-    {{-- Navegação inferior (celular) --}}
-    <nav class="nav-inferior fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-slate-200 bg-white md:hidden" aria-label="Navegação inferior">
-        <a href="#/" class="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium" :class="tela !== 'sincronizacao' ? 'text-marca-700' : 'text-slate-600'">
-            <x-icone nome="turmas" class="size-6" /> Turmas
-        </a>
-        <a href="#/sincronizacao" class="relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium" :class="tela === 'sincronizacao' ? 'text-marca-700' : 'text-slate-600'" data-testid="nav-sincronizacao">
-            <x-icone nome="sincronizar" class="size-6" /> Sincronização
-            <span x-show="fila.length" x-cloak class="absolute top-1.5 right-1/2 translate-x-6 rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-white" x-text="fila.length" data-testid="badge-pendentes"></span>
-        </a>
-        <button type="button" @click="sair()" class="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-600">
-            <x-icone nome="sair" class="size-6" /> Sair
-        </button>
-    </nav>
+    </div>
 
     {{-- Avisos --}}
     <div class="pointer-events-none fixed inset-x-0 bottom-20 z-40 flex flex-col items-center gap-2 px-4 md:bottom-6" aria-live="polite">
@@ -294,6 +283,5 @@
         </template>
     </div>
 
-    <form x-ref="formSair" method="POST" action="{{ route('logout') }}" data-logout class="hidden">@csrf</form>
 </div>
-</x-layouts.base>
+</x-layouts.app>

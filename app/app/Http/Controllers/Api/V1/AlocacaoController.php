@@ -21,7 +21,7 @@ class AlocacaoController extends Controller
     /**
      * Listar turmas/disciplinas (vínculos)
      *
-     * Para o professor, retorna somente os seus vínculos com turmas e disciplinas.
+     * Retorna as disciplinas das turmas da escola do usuário.
      */
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -29,7 +29,7 @@ class AlocacaoController extends Controller
         $usuario = $request->user();
 
         return AlocacaoResource::collection(
-            Alocacao::query()->visiveisPara($usuario)->with(['turma.escola', 'disciplina', 'professor'])->get()
+            Alocacao::query()->visiveisPara($usuario)->with(['turma.escola', 'disciplina'])->get()
         );
     }
 
@@ -38,7 +38,7 @@ class AlocacaoController extends Controller
     {
         $this->authorize('view', $alocacao);
 
-        return new AlocacaoResource($alocacao->load(['turma.escola', 'disciplina', 'professor']));
+        return new AlocacaoResource($alocacao->load(['turma.escola', 'disciplina']));
     }
 
     /**
@@ -53,7 +53,7 @@ class AlocacaoController extends Controller
         $periodo = $request->integer('periodo') ?: null;
 
         return response()->json([
-            'alocacao' => new AlocacaoResource($alocacao->load(['turma.escola', 'disciplina', 'professor'])),
+            'alocacao' => new AlocacaoResource($alocacao->load(['turma.escola', 'disciplina'])),
             'periodo' => $periodo,
             'criterios' => ['media_minima' => config('dem.media_minima'), 'frequencia_minima' => config('dem.frequencia_minima')],
             'alunos' => $boletim->executar($alocacao->id, $periodo),

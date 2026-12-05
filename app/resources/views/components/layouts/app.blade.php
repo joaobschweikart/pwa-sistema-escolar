@@ -1,26 +1,25 @@
-@props(['titulo' => null])
+@props(['titulo' => null, 'vite' => null])
 @php
     $u = auth()->user();
     $links = [
         ['rota' => 'painel', 'ativo' => 'painel', 'icone' => 'casa', 'texto' => 'Painel', 'inferior' => true],
+        ['rota' => 'diario.app', 'ativo' => 'diario.app', 'icone' => 'lapis', 'texto' => 'Diário', 'inferior' => true],
         ['rota' => 'gestao.turmas.index', 'ativo' => 'gestao.turmas.*', 'icone' => 'turmas', 'texto' => 'Turmas', 'inferior' => true],
-        ['rota' => 'gestao.alunos.index', 'ativo' => 'gestao.alunos.*', 'icone' => 'alunos', 'texto' => 'Alunos', 'inferior' => true],
         ['rota' => 'gestao.conflitos.index', 'ativo' => 'gestao.conflitos.*', 'icone' => 'alerta', 'texto' => 'Conflitos', 'inferior' => true],
-        ['rota' => 'gestao.usuarios.index', 'ativo' => 'gestao.usuarios.*', 'icone' => 'usuarios', 'texto' => $u->ehAdmin() ? 'Usuários' : 'Professores'],
+        ['rota' => 'gestao.alunos.index', 'ativo' => 'gestao.alunos.*', 'icone' => 'alunos', 'texto' => 'Alunos'],
+        ['rota' => 'gestao.escolas.index', 'ativo' => 'gestao.escolas.*', 'icone' => 'escola', 'texto' => 'Escola'],
+        ['rota' => 'gestao.disciplinas.index', 'ativo' => 'gestao.disciplinas.*', 'icone' => 'livro', 'texto' => 'Disciplinas'],
+        ['rota' => 'gestao.usuarios.index', 'ativo' => 'gestao.usuarios.*', 'icone' => 'usuarios', 'texto' => 'Usuários'],
         ['rota' => 'gestao.auditoria.index', 'ativo' => 'gestao.auditoria.*', 'icone' => 'auditoria', 'texto' => 'Auditoria de notas'],
     ];
-    if ($u->ehAdmin()) {
-        array_splice($links, 1, 0, [['rota' => 'gestao.escolas.index', 'ativo' => 'gestao.escolas.*', 'icone' => 'escola', 'texto' => 'Escolas']]);
-        $links[] = ['rota' => 'gestao.disciplinas.index', 'ativo' => 'gestao.disciplinas.*', 'icone' => 'livro', 'texto' => 'Disciplinas'];
-    }
 @endphp
-<x-layouts.base :titulo="$titulo ?? null">
+<x-layouts.base :titulo="$titulo ?? null" :vite="$vite">
 <div x-data="{ menu: false }" class="min-h-full">
     {{-- Barra lateral (tablet/desktop) --}}
     <aside class="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-slate-200 bg-white md:flex">
         <a href="{{ route('painel') }}" class="flex h-16 items-center gap-3 border-b border-slate-200 px-5">
             <img src="/icons/icon.svg" alt="" class="size-9">
-            <span class="leading-tight"><span class="block font-bold text-marca-800">Diário DEM</span><span class="text-xs text-slate-500">Gestão escolar</span></span>
+            <span class="leading-tight"><span class="block font-bold text-marca-800">Diário DEM</span><span class="text-xs text-slate-500">{{ $u->escola?->nome }}</span></span>
         </a>
         <nav class="flex-1 space-y-1 overflow-y-auto p-3" aria-label="Navegação principal">
             @foreach ($links as $l)
@@ -47,9 +46,11 @@
     </header>
 
     <div class="com-nav-inferior md:pl-64">
-        <div x-data x-show="!$store.conexao.online" x-cloak class="hidden bg-amber-100 px-6 py-2 text-sm text-amber-900 md:block">
-            Sem conexão. As telas de gestão precisam de internet.
-        </div>
+        @unless (request()->routeIs('diario.app'))
+            <div x-data x-show="!$store.conexao.online" x-cloak class="hidden bg-amber-100 px-6 py-2 text-sm text-amber-900 md:block">
+                Sem conexão. As telas de gestão precisam de internet; o Diário continua funcionando.
+            </div>
+        @endunless
         <main class="mx-auto max-w-6xl px-4 py-5 sm:px-6 lg:px-8">
             <x-mensagens />
             {{ $slot }}

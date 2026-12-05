@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Web\AutenticacaoController;
+use App\Http\Controllers\Web\DiarioAppController;
 use App\Http\Controllers\Web\Gestao\AlunoController;
 use App\Http\Controllers\Web\Gestao\AuditoriaController;
 use App\Http\Controllers\Web\Gestao\ConflitoController;
@@ -10,7 +11,6 @@ use App\Http\Controllers\Web\Gestao\EscolaController;
 use App\Http\Controllers\Web\Gestao\TurmaController;
 use App\Http\Controllers\Web\Gestao\UsuarioController;
 use App\Http\Controllers\Web\PainelController;
-use App\Http\Controllers\Web\ProfessorAppController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/painel');
@@ -25,11 +25,12 @@ Route::post('logout', [AutenticacaoController::class, 'sair'])->name('logout');
 Route::middleware('auth')->group(function () {
     Route::get('painel', PainelController::class)->name('painel');
 
-    // PWA do professor (app shell que também abre offline)
-    Route::get('professor', ProfessorAppController::class)->middleware('shell.offline')->name('professor.app');
+    // Diário (app shell da PWA, que também abre offline)
+    Route::get('diario', DiarioAppController::class)->middleware('shell.offline')->name('diario.app');
+    Route::redirect('professor', '/diario');
     Route::post('pwa/token', [AutenticacaoController::class, 'tokenPwa'])->name('pwa.token');
 
-    Route::prefix('gestao')->name('gestao.')->middleware('papel:admin,gestor')->group(function () {
+    Route::prefix('gestao')->name('gestao.')->group(function () {
         Route::resource('escolas', EscolaController::class)->except('show');
         Route::resource('disciplinas', DisciplinaController::class)->except('show');
         Route::resource('usuarios', UsuarioController::class)->except('show');

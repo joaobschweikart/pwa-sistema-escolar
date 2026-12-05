@@ -1,8 +1,8 @@
 /**
  * pwa.offline — service worker do DEM (Workbox, estratégia injectManifest).
  *  - precache dos assets compilados (app shell estático)
- *  - página /professor: rede primeiro, com cópia em cache para abrir offline
- *    (somente respostas marcadas com X-DEM-Shell, isto é, a PWA do professor)
+ *  - página /diario: rede primeiro, com cópia em cache para abrir offline
+ *    (somente respostas marcadas com X-DEM-Shell, isto é, o diário)
  *  - demais navegações sem rede: página offline.html
  *  - Background Sync: envia a fila do IndexedDB quando a conexão volta
  */
@@ -13,7 +13,7 @@ import { clientsClaim } from 'workbox-core';
 import { sincronizar } from './offline/sync.js';
 
 const CACHE_SHELL = 'dem-shell-v1';
-const URL_SHELL = '/professor';
+const URL_SHELL = '/diario';
 const TEMPO_LIMITE_REDE_MS = 5000;
 
 self.skipWaiting();
@@ -30,7 +30,7 @@ async function shellEmCache() {
     return cache.match(URL_SHELL);
 }
 
-// App shell do professor: rede primeiro (dados frescos), cache quando offline
+// App shell do diário: rede primeiro (dados frescos), cache quando offline
 registerRoute(
     ({ request, url }) => request.mode === 'navigate' && url.pathname === URL_SHELL,
     async ({ request }) => {

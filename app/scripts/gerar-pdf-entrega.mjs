@@ -1,9 +1,10 @@
 // Gera doc/entrega-2.pdf a partir de doc/infraestrutura.md, no mesmo formato ABNT da Entrega 1:
 // Times New Roman 12, espaçamento 1,5, texto justificado, margens 3/3/2/2 cm, capa centralizada,
 // seções "1 TÍTULO" e legendas "Figura N –" / "Quadro N –" acima da ilustração. Tudo em preto.
-// Uso (a partir de app/):  npm run pdf   (gera um HTML temporário em doc/.entrega-2.html)
-import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+// Uso (a partir de app/):  npm run pdf   (o HTML intermediário fica numa pasta temporária, apagada no fim)
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { marked } from 'marked';
 import { chromium } from '@playwright/test';
@@ -75,7 +76,8 @@ const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 ${corpo}
 </body></html>`;
 
-const arquivoHtml = resolve(DOC, '.entrega-2.html');
+const pastaTemp = mkdtempSync(join(tmpdir(), 'dem-pdf-'));
+const arquivoHtml = join(pastaTemp, 'entrega-2.html');
 writeFileSync(arquivoHtml, html);
 const browser = await chromium.launch();
 const page = await browser.newPage();
@@ -87,4 +89,5 @@ await page.pdf({
     margin: { top: '30mm', left: '30mm', bottom: '20mm', right: '20mm' },
 });
 await browser.close();
+rmSync(pastaTemp, { recursive: true, force: true });
 console.log(`gerado doc/entrega-2.pdf (${figura} figuras, ${quadro} quadros)`);
