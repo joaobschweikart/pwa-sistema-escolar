@@ -17,9 +17,4 @@
         </label>
         <button type="submit" class="btn-primario w-full">Entrar</button>
     </form>
-
-    <div class="mt-6 flex gap-3 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
-        <x-icone nome="usuarios" class="size-5 shrink-0 text-marca-700" />
-        <p>Esqueceu a senha? Peça ao gestor da sua escola para redefini-la.</p>
-    </div>
 </x-layouts.guest>

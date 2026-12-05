@@ -12,7 +12,7 @@
     @else
         <div class="cartao hidden overflow-hidden md:block">
             <table class="tabela">
-                <thead><tr><th>Aluno</th><th>Código</th><th>Nascimento</th><th>Turma</th>@if (auth()->user()->ehAdmin())<th>Escola</th>@endif<th></th></tr></thead>
+                <thead><tr><th>Aluno</th><th>Código</th><th>Nascimento</th><th>Turma</th><th></th></tr></thead>
                 <tbody>
                 @foreach ($alunos as $a)
                     <tr>
@@ -20,7 +20,6 @@
                         <td class="font-mono text-slate-600">{{ $a->codigo }}</td>
                         <td>{{ $a->data_nascimento->format('d/m/Y') }}</td>
                         <td>{{ $a->matriculas->first()?->turma->nome ?? '—' }}</td>
-                        @if (auth()->user()->ehAdmin())<td>{{ $a->escola->nome }}</td>@endif
                         <td class="text-right whitespace-nowrap"><a href="{{ route('gestao.alunos.edit', $a) }}" class="btn-fantasma px-3"><x-icone nome="lapis" /> Editar</a></td>
                     </tr>
                 @endforeach

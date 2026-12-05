@@ -18,22 +18,21 @@ use Illuminate\Http\Request;
 /**
  * @tags Sincronização offline
  */
-class ProfessorController extends Controller
+class DiarioOfflineController extends Controller
 {
     /**
      * Dados para uso offline
      *
-     * Retorna somente as turmas/disciplinas do professor autenticado, com alunos,
+     * Retorna as turmas/disciplinas da escola do gestor autenticado, com alunos,
      * aulas, frequência, avaliações e notas (com versões), para cache no IndexedDB.
      */
     public function dados(Request $request): JsonResponse
     {
         /** @var User $usuario */
         $usuario = $request->user();
-        abort_unless($usuario->ehProfessor(), 403, 'Somente professores usam o modo offline.');
 
         $alocacoes = Alocacao::query()
-            ->where('professor_id', $usuario->id)
+            ->visiveisPara($usuario)
             ->with([
                 'turma.escola',
                 'disciplina',
@@ -41,7 +40,8 @@ class ProfessorController extends Controller
                 'aulas' => fn ($q) => $q->with('frequencias')->orderByDesc('data'),
                 'avaliacoes' => fn ($q) => $q->with('notas')->orderBy('data'),
             ])
-            ->get();
+            ->get()
+            ->sortBy(fn (Alocacao $a): string => $a->turma->nome.' '.$a->disciplina->nome);
 
         return response()->json([
             'usuario' => ['id' => $usuario->id, 'nome' => $usuario->name],

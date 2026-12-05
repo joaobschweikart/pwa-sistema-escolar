@@ -1,6 +1,8 @@
-<x-layouts.app titulo="Escolas">
-    <x-cabecalho titulo="Escolas" subtitulo="Unidades da rede municipal.">
-        <x-slot:acoes><a href="{{ route('gestao.escolas.create') }}" class="btn-primario"><x-icone nome="mais" /> Nova escola</a></x-slot:acoes>
+<x-layouts.app titulo="Escola">
+    <x-cabecalho titulo="Escola" subtitulo="Dados da sua escola.">
+        @can('create', \App\Infrastructure\Persistence\Models\Escola::class)
+            <x-slot:acoes><a href="{{ route('gestao.escolas.create') }}" class="btn-primario"><x-icone nome="mais" /> Nova escola</a></x-slot:acoes>
+        @endcan
     </x-cabecalho>
     @if ($escolas->isEmpty())
         <x-vazio />
@@ -18,7 +20,7 @@
                         <td class="text-right">{{ $e->alunos_count }}</td>
                         <td class="text-right whitespace-nowrap">
                             <a href="{{ route('gestao.escolas.edit', $e) }}" class="btn-fantasma px-3"><x-icone nome="lapis" /> Editar</a>
-                            <x-excluir :acao="route('gestao.escolas.destroy', $e)" />
+                            @can('delete', $e)<x-excluir :acao=\"route('gestao.escolas.destroy', $e)\" />@endcan
                         </td>
                     </tr>
                 @endforeach
@@ -32,7 +34,7 @@
                     <p class="text-sm text-slate-600">INEP {{ $e->codigo_inep ?? '—' }} · {{ $e->turmas_count }} turmas · {{ $e->alunos_count }} alunos</p>
                     <div class="mt-3 flex gap-2">
                         <a href="{{ route('gestao.escolas.edit', $e) }}" class="btn-secundario flex-1"><x-icone nome="lapis" /> Editar</a>
-                        <x-excluir :acao="route('gestao.escolas.destroy', $e)" />
+                        @can('delete', $e)<x-excluir :acao=\"route('gestao.escolas.destroy', $e)\" />@endcan
                     </div>
                 </li>
             @endforeach

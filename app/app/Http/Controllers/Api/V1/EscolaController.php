@@ -32,7 +32,7 @@ class EscolaController extends Controller
         $escolas = Escola::query()
             ->with('municipio')
             ->withCount('turmas')
-            ->when(! $usuario->ehAdmin(), fn ($q) => $q->whereKey($usuario->escola_id))
+            ->whereKey($usuario->escola_id)
             ->orderBy('nome')
             ->paginate(25);
 

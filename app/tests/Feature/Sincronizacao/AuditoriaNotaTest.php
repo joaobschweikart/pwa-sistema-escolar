@@ -6,7 +6,7 @@ use Tests\Support\Cenario;
 
 it('audita lançamento e alteração de nota (quem, quando, valor antigo/novo)', function () {
     $c = Cenario::criar();
-    comoApi($c->professor);
+    comoApi($c->colega);
     $m = $c->matriculas[0]->id;
 
     $this->postJson('/api/v1/sync', ['operacoes' => [operacao('nota.lancar', ['avaliacao_id' => $c->avaliacao->id, 'matricula_id' => $m, 'valor' => 5])]]);
@@ -17,13 +17,13 @@ it('audita lançamento e alteração de nota (quem, quando, valor antigo/novo)',
     expect($registros)->toHaveCount(2)
         ->and($registros[0])->valor_anterior->toBeNull()->valor_novo->toBe(5.0)->origem->toBe('sincronizacao')->operacao_uuid->not->toBeNull()
         ->and($registros[1])->valor_anterior->toBe(5.0)->valor_novo->toBe(6.5)->origem->toBe('api')
-        ->and($registros[1]->usuario_id)->toBe($c->professor->id)
+        ->and($registros[1]->usuario_id)->toBe($c->colega->id)
         ->and($registros[1]->ocorrido_em)->not->toBeNull();
 });
 
 it('não audita quando a nota não muda', function () {
     $c = Cenario::criar();
-    comoApi($c->professor);
+    comoApi($c->colega);
     $notas = ['notas' => [['matricula_id' => $c->matriculas[0]->id, 'valor' => 8]]];
 
     $this->putJson("/api/v1/avaliacoes/{$c->avaliacao->id}/notas", $notas)->assertOk();
@@ -34,7 +34,7 @@ it('não audita quando a nota não muda', function () {
 
 it('registros de auditoria são imutáveis', function () {
     $c = Cenario::criar();
-    comoApi($c->professor);
+    comoApi($c->colega);
     $this->putJson("/api/v1/avaliacoes/{$c->avaliacao->id}/notas", ['notas' => [['matricula_id' => $c->matriculas[0]->id, 'valor' => 8]]]);
 
     $registro = AuditoriaNota::query()->sole();
@@ -44,7 +44,7 @@ it('registros de auditoria são imutáveis', function () {
 
 it('consulta da auditoria é restrita à escola do gestor', function () {
     $c = Cenario::criar();
-    comoApi($c->professor);
+    comoApi($c->colega);
     $this->putJson("/api/v1/avaliacoes/{$c->avaliacao->id}/notas", ['notas' => [['matricula_id' => $c->matriculas[0]->id, 'valor' => 8]]]);
 
     comoApi($c->gestor);
@@ -52,7 +52,4 @@ it('consulta da auditoria é restrita à escola do gestor', function () {
 
     comoApi(User::factory()->gestor()->create());
     $this->getJson('/api/v1/auditoria/notas')->assertOk()->assertJsonCount(0, 'data');
-
-    comoApi($c->professor);
-    $this->getJson('/api/v1/auditoria/notas')->assertForbidden();
 });

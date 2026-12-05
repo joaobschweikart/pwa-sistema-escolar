@@ -8,17 +8,22 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\EscolaRequest;
 use App\Infrastructure\Persistence\Models\Escola;
 use App\Infrastructure\Persistence\Models\Municipio;
+use App\Infrastructure\Persistence\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class EscolaController extends Controller
 {
-    public function index(): View
+    /** A escola do gestor (perfil único: cada gestor vê e edita só a sua). */
+    public function index(Request $request): View
     {
-        $this->authorize('create', Escola::class);
+        $this->authorize('viewAny', Escola::class);
+        /** @var User $usuario */
+        $usuario = $request->user();
 
         return view('gestao.escolas.index', [
-            'escolas' => Escola::query()->with('municipio')->withCount(['turmas', 'alunos'])->orderBy('nome')->paginate(20),
+            'escolas' => Escola::query()->whereKey($usuario->escola_id)->with('municipio')->withCount(['turmas', 'alunos'])->orderBy('nome')->paginate(20),
         ]);
     }
 

@@ -20,7 +20,7 @@ class SincronizacaoController extends Controller
     /**
      * Sincronizar lote offline
      *
-     * Recebe a fila de lançamentos feita sem conexão pela PWA do professor.
+     * Recebe a fila de lançamentos feita sem conexão pelo diário (PWA).
      *
      * - Cada operação tem um `uuid` gerado no cliente: reenviar o mesmo lote não
      *   produz efeito duplicado (`duplicada: true`).

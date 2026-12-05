@@ -12,13 +12,6 @@ use App\Infrastructure\Persistence\Models\Matricula;
 
 final class EloquentVinculoRepository implements VinculoRepository
 {
-    public function professorDaAlocacao(int $alocacaoId): ?int
-    {
-        $valor = Alocacao::query()->whereKey($alocacaoId)->value('professor_id');
-
-        return $valor === null ? null : (int) $valor;
-    }
-
     public function alocacaoDaAula(string $aulaId): ?int
     {
         $valor = Aula::query()->whereKey($aulaId)->value('alocacao_id');

@@ -5,7 +5,7 @@ return [
     'media_minima' => (float) env('DEM_MEDIA_MINIMA', 6.0),
     'frequencia_minima' => (float) env('DEM_FREQUENCIA_MINIMA', 75.0),
 
-    // Token Sanctum usado pela PWA do professor (operação offline prolongada)
+    // Token Sanctum usado pelo diário offline (operação offline prolongada)
     'pwa_token_dias' => (int) env('DEM_PWA_TOKEN_DIAS', 30),
 
     // Limite de operações por lote de sincronização

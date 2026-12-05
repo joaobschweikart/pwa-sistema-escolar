@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -51,33 +50,12 @@ class User extends Authenticatable
         return $this->belongsTo(Escola::class);
     }
 
-    /** @return HasMany<Alocacao, $this> */
-    public function alocacoes(): HasMany
-    {
-        return $this->hasMany(Alocacao::class, 'professor_id');
-    }
-
-    public function ehAdmin(): bool
-    {
-        return $this->papel === Papel::Admin;
-    }
-
-    public function ehGestor(): bool
-    {
-        return $this->papel === Papel::Gestor;
-    }
-
-    public function ehProfessor(): bool
-    {
-        return $this->papel === Papel::Professor;
-    }
-
     /**
      * @param  Builder<User>  $query
      * @return Builder<User>
      */
     public function scopeVisiveisPara(Builder $query, User $usuario): Builder
     {
-        return $usuario->ehAdmin() ? $query : $query->where('escola_id', $usuario->escola_id);
+        return $query->where('escola_id', $usuario->escola_id);
     }
 }

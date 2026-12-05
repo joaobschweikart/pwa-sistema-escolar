@@ -21,7 +21,7 @@ skinparam ArrowFontSize 12
 
 title Diagrama UML de implantação — arquitetura física\n<size:14>Diário Escolar Municipal (DEM) — produção na AWS (us-east-1), em instância Lightsail compartilhada</size>
 
-node "Dispositivo do professor\n<size:13>notebook, tablet ou celular</size>" <<device>> as dispositivo {
+node "Dispositivo do usuário\n<size:13>notebook, tablet ou celular</size>" <<device>> as dispositivo {
   node "Navegador com PWA instalada" <<execution environment>> as navegador {
     artifact "app shell e service worker\n<size:13>pacotes pwa.ui e pwa.offline</size>" as a_pwa
     database "IndexedDB\n<size:13>fila de lançamentos offline</size>" as idb

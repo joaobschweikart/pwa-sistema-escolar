@@ -24,7 +24,6 @@ class AlocacaoResource extends JsonResource
                 'escola' => $this->turma->escola->nome,
             ],
             'disciplina' => ['id' => $this->disciplina->id, 'nome' => $this->disciplina->nome],
-            'professor' => ['id' => $this->professor->id, 'nome' => $this->professor->name],
         ];
     }
 }

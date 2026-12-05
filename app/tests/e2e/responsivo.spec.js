@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { ESTADO_GESTOR, ESTADO_PROFESSOR } from './apoio.js';
+import { ESTADO_GESTOR } from './apoio.js';
 
 test.describe('gestor', () => {
     test.use({ storageState: ESTADO_GESTOR });
@@ -31,11 +31,11 @@ test.describe('gestor', () => {
     });
 });
 
-test.describe('professor', () => {
-    test.use({ storageState: ESTADO_PROFESSOR });
+test.describe('diário', () => {
+    test.use({ storageState: ESTADO_GESTOR });
 
     test('diário com navegação inferior no celular', async ({ page, isMobile }) => {
-        await page.goto('/professor');
+        await page.goto('/diario');
         await expect(page.getByTestId('status-sync')).toHaveText('Sincronizado');
         const navInferior = page.getByRole('navigation', { name: 'Navegação inferior' });
         if (isMobile) {
@@ -49,6 +49,6 @@ test.describe('professor', () => {
             const caixa = await botao.boundingBox();
             expect(caixa.height).toBeGreaterThanOrEqual(44);
         }
-        await page.screenshot({ path: `tests/e2e/test-results/professor-chamada-${isMobile ? 'mobile' : 'desktop'}.png`, fullPage: false });
+        await page.screenshot({ path: `tests/e2e/test-results/diario-chamada-${isMobile ? 'mobile' : 'desktop'}.png`, fullPage: false });
     });
 });

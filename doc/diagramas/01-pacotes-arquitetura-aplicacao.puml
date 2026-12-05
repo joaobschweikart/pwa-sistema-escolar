@@ -15,7 +15,7 @@ skinparam ArrowFontSize 13
 
 title Diagrama UML de pacotes — arquitetura da aplicação\n<size:14>Diário Escolar Municipal (DEM)</size>
 
-package "Cliente — navegador do professor" as cliente <<subsystem>> #EFF6FF {
+package "Cliente — navegador do usuário" as cliente <<subsystem>> #EFF6FF {
   package "<size:13>Telas Blade e componentes Alpine.js</size>" as pwa.ui <<layer>> #FFFFFF
   package "<size:13>Service worker, cache e fila de lançamentos (IndexedDB)</size>" as pwa.offline <<layer>> #FFFFFF
 }
