@@ -34,7 +34,6 @@ document.addEventListener('alpine:init', () => {
         criterios: { media_minima: 6, frequencia_minima: 75 },
         ultimaSincronizacao: null,
         avisos: [],
-        promptInstalacao: null,
 
         // navegação
         tela: 'turmas',
@@ -53,10 +52,6 @@ document.addEventListener('alpine:init', () => {
             });
             window.addEventListener('offline', () => (this.online = false));
             window.addEventListener('hashchange', () => this.lerRota());
-            window.addEventListener('beforeinstallprompt', (e) => {
-                e.preventDefault();
-                this.promptInstalacao = e;
-            });
             navigator.serviceWorker?.addEventListener('message', (e) => this.mensagemDoServiceWorker(e.data));
 
             this.sincronizando = this.online; // evita exibir "Sincronizado" antes do primeiro download
@@ -455,15 +450,6 @@ document.addEventListener('alpine:init', () => {
                 const frequencia = totalAulas ? Math.round((presencas / totalAulas) * 10000) / 100 : null;
                 return { ...al, media, frequencia, faltas: totalAulas - presencas, situacao: situacao(media, frequencia, this.criterios) };
             });
-        },
-
-        // ---------- instalação ----------
-
-        async instalar() {
-            if (!this.promptInstalacao) return;
-            this.promptInstalacao.prompt();
-            await this.promptInstalacao.userChoice;
-            this.promptInstalacao = null;
         },
     }));
 });
