@@ -5,7 +5,6 @@ use App\Http\Controllers\Api\V1\AuditoriaController;
 use App\Http\Controllers\Api\V1\AulaController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\AvaliacaoController;
-use App\Http\Controllers\Api\V1\ConflitoController;
 use App\Http\Controllers\Api\V1\DiarioOfflineController;
 use App\Http\Controllers\Api\V1\DisciplinaController;
 use App\Http\Controllers\Api\V1\EscolaController;
@@ -49,8 +48,6 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('offline/dados', [DiarioOfflineController::class, 'dados'])->name('offline.dados');
         Route::post('sync', SincronizacaoController::class)->middleware('throttle:sync')->name('sync');
 
-        Route::get('conflitos', [ConflitoController::class, 'index'])->name('conflitos.index');
-        Route::post('conflitos/{conflito}/resolver', [ConflitoController::class, 'resolver'])->name('conflitos.resolver');
         Route::get('auditoria/notas', [AuditoriaController::class, 'notas'])->name('auditoria.notas');
     });
 });

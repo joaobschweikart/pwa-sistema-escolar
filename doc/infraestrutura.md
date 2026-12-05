@@ -102,6 +102,14 @@ usuário: cada gestor vê e altera somente os dados da própria escola. A aloca�
 e virou a disciplina da turma, que é a unidade do diário. A migração `perfil_unico_gestor` converte os
 dados existentes.
 
+### 2.4 Decisão: sem fila de conflitos de nota
+
+A modelagem previa que uma nota alterada em dois lugares ao mesmo tempo não seria aplicada, mas iria
+para uma fila de decisão do gestor. Na implantação, essa fila foi retirada para simplificar o uso: a nota
+segue a mesma regra de aula e frequência, *last-write-wins*. Vale a alteração feita por último no
+aparelho, e o valor anterior continua registrado na auditoria imutável de notas (quem, quando, valor
+anterior e novo, origem). A migração `remover_conflitos_nota` apaga a tabela da fila.
+
 ## 3. Modelo de serviço: IaaS, PaaS e SaaS
 
 A solução combina os três modelos de serviço, cada um onde ele faz mais sentido.
@@ -295,8 +303,8 @@ no repositório da outra aplicação. No modo dedicado, o próprio `dem-nginx` t
     revogados no logout;
   - documentação da API (OpenAPI) pública, pois descreve endpoints sem expor dados.
 - **Integridade das notas:** cada alteração gera um registro **imutável** de auditoria (quem, quando,
-  valor anterior e novo, origem). Um conflito de nota nunca é aplicado automaticamente: a decisão é do
-  gestor.
+  valor anterior e novo, origem). Alterações concorrentes de nota seguem *last-write-wins*, como aula e
+  frequência: vale a mais recente, e a anterior continua registrada na auditoria.
 - **Dispositivo do usuário:** o cache guarda somente as turmas da escola do gestor. O IndexedDB e o
   Cache Storage são **apagados no logout** (verificado no teste E2E). Se outro usuário entrar no mesmo
   aparelho, o cache de turmas do anterior é descartado.
@@ -417,7 +425,7 @@ Durante toda a recuperação **as aulas continuam sendo registradas offline**.
 | Logs dos containers do DEM | CloudWatch Logs `/dem/prod/containers` (30 dias) | consulta no Logs Insights |
 | Deploys e backups | `/dem/prod/deploy`, `/dem/prod/backup` (90 dias) | alarme "backup diário ausente" |
 | Custos | AWS Budgets `dem-mensal` | e-mail em 80% (real) e 100% (previsto) |
-| Erros funcionais | fila de conflitos e auditoria de notas no painel do gestor | indicador no painel |
+| Erros funcionais | auditoria de notas no painel do gestor | últimas alterações no painel |
 
 **Nesta implantação, os alarmes e o orçamento não foram ativados** (decisão de custo e de não receber
 alertas). A observabilidade fica com os logs e as métricas no CloudWatch, dentro do nível sempre gratuito,
@@ -539,7 +547,8 @@ atende tanto a PWA quanto integrações futuras. Toda a infraestrutura está des
 repositório, do provisionamento na AWS ao deploy com aprovação manual e rollback automático.
 
 Os desvios em relação à modelagem foram decisões de custo e simplicidade, documentadas nas seções 2.1 a
-2.3: o uso de uma instância compartilhada em `us-east-1`, a troca da recuperação de senha por e-mail
-pela redefinição feita pelo gestor e o perfil único de gestor, que registra o diário (inclusive offline)
-na mesma interface em que administra a escola. A instância dedicada em `sa-east-1` continua implementada nos
+2.4: o uso de uma instância compartilhada em `us-east-1`, a troca da recuperação de senha por e-mail
+pela redefinição feita pelo gestor, o perfil único de gestor, que registra o diário (inclusive offline)
+na mesma interface em que administra a escola, e a troca da fila de conflitos de nota por
+*last-write-wins*. A instância dedicada em `sa-east-1` continua implementada nos
 scripts e é o caminho recomendado antes de a secretaria inserir dados reais de alunos.

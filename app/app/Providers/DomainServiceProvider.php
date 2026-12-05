@@ -13,11 +13,9 @@ use App\Domain\Diario\Contracts\AulaRepository;
 use App\Domain\Diario\Contracts\FrequenciaRepository;
 use App\Domain\Shared\Contracts\GerenciadorTransacao;
 use App\Domain\Shared\Contracts\Relogio;
-use App\Domain\Sincronizacao\Contracts\ConflitoNotaRepository;
 use App\Domain\Sincronizacao\Contracts\OperacaoSincronizacaoRepository;
 use App\Infrastructure\Persistence\Repositories\EloquentAuditoriaNotaRepository;
 use App\Infrastructure\Persistence\Repositories\EloquentAulaRepository;
-use App\Infrastructure\Persistence\Repositories\EloquentConflitoNotaRepository;
 use App\Infrastructure\Persistence\Repositories\EloquentDadosBoletimRepository;
 use App\Infrastructure\Persistence\Repositories\EloquentFrequenciaRepository;
 use App\Infrastructure\Persistence\Repositories\EloquentNotaRepository;
@@ -42,7 +40,6 @@ class DomainServiceProvider extends ServiceProvider
         DadosBoletimRepository::class => EloquentDadosBoletimRepository::class,
         VinculoRepository::class => EloquentVinculoRepository::class,
         OperacaoSincronizacaoRepository::class => EloquentOperacaoSincronizacaoRepository::class,
-        ConflitoNotaRepository::class => EloquentConflitoNotaRepository::class,
         GerenciadorTransacao::class => TransacaoLaravel::class,
         Relogio::class => RelogioSistema::class,
     ];

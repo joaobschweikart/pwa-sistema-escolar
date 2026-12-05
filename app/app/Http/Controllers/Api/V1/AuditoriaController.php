@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
- * @tags Conflitos e auditoria
+ * @tags Auditoria
  */
 class AuditoriaController extends Controller
 {

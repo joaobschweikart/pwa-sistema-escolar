@@ -18,11 +18,6 @@ it('gestor só gere a própria escola', function () use ($regra) {
         ->and($regra->podeGerirEscola(null, 2))->toBeFalse();
 });
 
-it('conflitos de nota são resolvidos pelo gestor da escola', function () use ($regra) {
-    expect($regra->podeResolverConflito(3, 3))->toBeTrue()
-        ->and($regra->podeResolverConflito(3, 4))->toBeFalse();
-});
-
 it('o sistema tem um único perfil: gestor', function () {
     expect(Papel::cases())->toBe([Papel::Gestor])
         ->and(Papel::Gestor->rotulo())->toBe('Gestor Escolar');

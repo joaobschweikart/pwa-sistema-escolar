@@ -36,10 +36,16 @@ it('não oferece recuperação de senha por e-mail (redefinição é feita pelo 
     $this->get('/esqueci-senha')->assertNotFound();
 });
 
+it('não tem mais a fila de conflitos de nota', function () {
+    $c = Cenario::criar();
+    $this->actingAs($c->gestor)->get('/gestao/conflitos')->assertNotFound();
+    $this->get('/painel')->assertOk()->assertDontSee('Conflitos');
+});
+
 it('renderiza as telas para o gestor', function (string $url) {
     $c = Cenario::criar();
     $this->actingAs($c->gestor)->get($url)->assertOk();
-})->with(['/painel', '/diario', '/gestao/escolas', '/gestao/disciplinas', '/gestao/disciplinas/create', '/gestao/usuarios', '/gestao/usuarios/create', '/gestao/turmas', '/gestao/turmas/create', '/gestao/alunos', '/gestao/conflitos', '/gestao/auditoria']);
+})->with(['/painel', '/diario', '/gestao/escolas', '/gestao/disciplinas', '/gestao/disciplinas/create', '/gestao/usuarios', '/gestao/usuarios/create', '/gestao/turmas', '/gestao/turmas/create', '/gestao/alunos', '/gestao/auditoria']);
 
 it('gestor gerencia turma, matrícula e disciplinas da própria escola', function () {
     $c = Cenario::criar(1);

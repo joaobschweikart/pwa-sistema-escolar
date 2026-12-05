@@ -9,7 +9,8 @@ use DateTimeImmutable;
 
 /**
  * Compara a versão informada pelo cliente (versão que estava em cache quando a
- * operação foi feita offline) com a versão corrente no servidor.
+ * operação foi feita offline) com a versão corrente no servidor. Alterações
+ * concorrentes de aula, frequência e nota são resolvidas por last-write-wins.
  */
 final class ResolvedorDeConflitos
 {
@@ -20,8 +21,8 @@ final class ResolvedorDeConflitos
     }
 
     /**
-     * Aula e frequência: last-write-wins pelo instante em que a alteração foi
-     * feita no dispositivo. Sem alteração concorrente, a operação é aplicada.
+     * Last-write-wins pelo instante em que a alteração foi feita no dispositivo.
+     * Sem alteração concorrente, a operação é aplicada.
      */
     public function ultimaEscritaVence(
         int $versaoBase,
@@ -37,19 +38,21 @@ final class ResolvedorDeConflitos
     }
 
     /**
-     * Nota: conflito nunca é aplicado automaticamente. Se o valor proposto for
-     * igual ao atual, não há conflito real.
+     * Nota: se o valor proposto for igual ao atual, não há o que alterar; senão,
+     * last-write-wins (toda alteração aplicada fica na auditoria de notas).
      */
-    public function nota(int $versaoBase, int $versaoAtual, Nota $valorAtual, Nota $valorProposto): Decisao
-    {
+    public function nota(
+        int $versaoBase,
+        int $versaoAtual,
+        Nota $valorAtual,
+        Nota $valorProposto,
+        DateTimeImmutable $ocorridoEm,
+        DateTimeImmutable $alteradoEmAtual,
+    ): Decisao {
         if ($valorAtual->igual($valorProposto)) {
             return Decisao::SemAlteracao;
         }
 
-        if (! $this->houveAlteracaoConcorrente($versaoBase, $versaoAtual)) {
-            return Decisao::Aplicar;
-        }
-
-        return Decisao::Conflito;
+        return $this->ultimaEscritaVence($versaoBase, $versaoAtual, $ocorridoEm, $alteradoEmAtual);
     }
 }
