@@ -37,7 +37,7 @@ class ConflitoController extends Controller
             ConflitoNota::query()
                 ->visiveisPara($usuario)
                 ->where('status', $request->string('status', 'pendente')->toString())
-                ->with(['avaliacao.alocacao.turma', 'avaliacao.alocacao.disciplina', 'matricula.aluno', 'professor', 'resolvidoPor'])
+                ->with(['avaliacao.alocacao.turma', 'avaliacao.alocacao.disciplina', 'matricula.aluno', 'usuario', 'resolvidoPor'])
                 ->latest()
                 ->paginate(25)
         );
@@ -47,7 +47,7 @@ class ConflitoController extends Controller
      * Resolver conflito de nota
      *
      * `manter_atual` mantém o valor do servidor; `aplicar_proposto` aplica o valor
-     * enviado pelo professor (alteração auditada).
+     * enviado no lançamento offline (alteração auditada).
      */
     public function resolver(ResolverConflitoRequest $request, ConflitoNota $conflito, ResolverConflitoNota $resolver): JsonResponse
     {
@@ -59,7 +59,7 @@ class ConflitoController extends Controller
 
         return response()->json([
             'resultado' => $resultado->paraArray(),
-            'conflito' => new ConflitoNotaResource($conflito->refresh()->load(['avaliacao.alocacao.turma', 'avaliacao.alocacao.disciplina', 'matricula.aluno', 'professor', 'resolvidoPor'])),
+            'conflito' => new ConflitoNotaResource($conflito->refresh()->load(['avaliacao.alocacao.turma', 'avaliacao.alocacao.disciplina', 'matricula.aluno', 'usuario', 'resolvidoPor'])),
         ]);
     }
 }

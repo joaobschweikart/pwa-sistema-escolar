@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
  * @property string $operacao_uuid
  * @property int $avaliacao_id
  * @property int $matricula_id
- * @property int $professor_id
+ * @property int $usuario_id
  * @property float $valor_servidor
  * @property float $valor_proposto
  * @property int $versao_base
@@ -27,7 +27,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $created_at
  * @property-read Avaliacao $avaliacao
  * @property-read Matricula $matricula
- * @property-read User $professor
+ * @property-read User $usuario
  * @property-read User|null $resolvidoPor
  */
 class ConflitoNota extends Model
@@ -35,7 +35,7 @@ class ConflitoNota extends Model
     protected $table = 'conflitos_nota';
 
     protected $fillable = [
-        'operacao_uuid', 'avaliacao_id', 'matricula_id', 'professor_id', 'valor_servidor', 'valor_proposto',
+        'operacao_uuid', 'avaliacao_id', 'matricula_id', 'usuario_id', 'valor_servidor', 'valor_proposto',
         'versao_base', 'versao_servidor', 'proposto_em', 'status', 'resolucao', 'resolvido_por', 'resolvido_em',
     ];
 
@@ -64,9 +64,9 @@ class ConflitoNota extends Model
     }
 
     /** @return BelongsTo<User, $this> */
-    public function professor(): BelongsTo
+    public function usuario(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'professor_id');
+        return $this->belongsTo(User::class, 'usuario_id');
     }
 
     /** @return BelongsTo<User, $this> */
@@ -81,10 +81,6 @@ class ConflitoNota extends Model
      */
     public function scopeVisiveisPara(Builder $query, User $usuario): Builder
     {
-        if ($usuario->ehAdmin()) {
-            return $query;
-        }
-
         return $query->whereHas('avaliacao.alocacao.turma', fn (Builder $q) => $q->where('escola_id', $usuario->escola_id));
     }
 }

@@ -14,26 +14,26 @@ final readonly class EscolaPolicy
 
     public function viewAny(User $user): bool
     {
-        return ! $user->ehProfessor();
+        return true;
     }
 
     public function view(User $user, Escola $escola): bool
     {
-        return $this->regra->podeGerirEscola($user->papel, $user->escola_id, $escola->id);
+        return $this->regra->podeGerirEscola($user->escola_id, $escola->id);
     }
 
     public function create(User $user): bool
     {
-        return $this->regra->podeAdministrarRede($user->papel);
+        return false;
     }
 
     public function update(User $user, Escola $escola): bool
     {
-        return $this->regra->podeAdministrarRede($user->papel);
+        return $this->view($user, $escola);
     }
 
     public function delete(User $user, Escola $escola): bool
     {
-        return $this->regra->podeAdministrarRede($user->papel);
+        return false;
     }
 }

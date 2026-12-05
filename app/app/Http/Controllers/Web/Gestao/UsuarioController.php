@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Web\Gestao;
 
 use App\Domain\Shared\Papel;
 use App\Http\Controllers\Controller;
-use App\Infrastructure\Persistence\Models\Escola;
 use App\Infrastructure\Persistence\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -15,7 +15,7 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 /**
- * Cadastro de usuários. Admin: todos os papéis. Gestor: professores da escola.
+ * Cadastro de usuários: os gestores da escola de quem está logado.
  */
 class UsuarioController extends Controller
 {
@@ -27,9 +27,6 @@ class UsuarioController extends Controller
         return view('gestao.usuarios.index', [
             'usuarios' => User::query()
                 ->visiveisPara($usuario)
-                ->when($usuario->ehGestor(), fn ($q) => $q->where('papel', Papel::Professor))
-                ->when($request->filled('papel'), fn ($q) => $q->where('papel', $request->string('papel')->toString()))
-                ->with('escola')
                 ->orderBy('name')
                 ->paginate(20)
                 ->withQueryString(),
@@ -40,7 +37,7 @@ class UsuarioController extends Controller
     {
         $this->authorize('create', User::class);
 
-        return view('gestao.usuarios.form', $this->dadosFormulario($request, new User(['papel' => Papel::Professor, 'ativo' => true])));
+        return view('gestao.usuarios.form', $this->dadosFormulario($request, new User(['papel' => Papel::Gestor, 'ativo' => true])));
     }
 
     public function store(Request $request): RedirectResponse
@@ -78,12 +75,12 @@ class UsuarioController extends Controller
     {
         $this->authorize('delete', $usuario);
 
-        if ($usuario->alocacoes()->exists()) {
-            return back()->withErrors(['geral' => 'O professor possui turmas vinculadas. Desative o usuário em vez de excluí-lo.']);
+        try {
+            $usuario->tokens()->delete();
+            $usuario->delete();
+        } catch (QueryException) {
+            return back()->withErrors(['geral' => 'O usuário já tem lançamentos no diário. Desative-o em vez de excluí-lo.']);
         }
-
-        $usuario->tokens()->delete();
-        $usuario->delete();
 
         return redirect()->route('gestao.usuarios.index')->with('status', 'Usuário excluído.');
     }
@@ -91,25 +88,17 @@ class UsuarioController extends Controller
     /** @return array<string, mixed> */
     private function validar(Request $request, ?User $alvo = null): array
     {
-        $usuario = $this->usuario($request);
-        $papeis = $usuario->ehAdmin() ? array_column(Papel::cases(), 'value') : [Papel::Professor->value];
-
         $dados = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($alvo?->id)],
-            'papel' => ['required', Rule::in($papeis)],
-            'escola_id' => ['nullable', 'required_unless:papel,admin', 'exists:escolas,id'],
             'matricula_funcional' => ['nullable', 'string', 'max:30'],
             'password' => [$alvo === null ? 'required' : 'nullable', Password::min(8)->letters()->numbers()],
             'ativo' => ['boolean'],
         ]);
 
-        if ($usuario->ehGestor()) {
-            $dados['escola_id'] = $usuario->escola_id;
-        }
-        if ($dados['papel'] === Papel::Admin->value) {
-            $dados['escola_id'] = null;
-        }
+        // Perfil único: todo usuário é gestor da mesma escola de quem o cadastra
+        $dados['papel'] = Papel::Gestor;
+        $dados['escola_id'] = $this->usuario($request)->escola_id;
         $dados['ativo'] = $request->boolean('ativo');
 
         return $dados;
@@ -118,13 +107,7 @@ class UsuarioController extends Controller
     /** @return array<string, mixed> */
     private function dadosFormulario(Request $request, User $alvo): array
     {
-        $usuario = $this->usuario($request);
-
-        return [
-            'alvo' => $alvo,
-            'papeis' => $usuario->ehAdmin() ? Papel::cases() : [Papel::Professor],
-            'escolas' => $usuario->ehAdmin() ? Escola::query()->orderBy('nome')->get() : Escola::query()->whereKey($usuario->escola_id)->get(),
-        ];
+        return ['alvo' => $alvo];
     }
 
     private function usuario(Request $request): User

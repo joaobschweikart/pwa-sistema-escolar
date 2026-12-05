@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Marca a resposta como "app shell" do professor: somente respostas com este
+ * Marca a resposta como "app shell" do diário: somente respostas com este
  * cabeçalho são guardadas pelo service worker para abrir a PWA sem conexão.
  */
 final class CabecalhoShellOffline

@@ -6,7 +6,7 @@ use Tests\Support\Cenario;
 
 it('registra, consulta e altera aula com frequência', function () {
     $c = Cenario::criar(2);
-    comoApi($c->professor);
+    comoApi($c->colega);
     $id = (string) Str::uuid();
 
     $this->postJson("/api/v1/alocacoes/{$c->alocacao->id}/aulas", ['id' => $id, 'data' => '2026-11-20', 'conteudo' => 'Decimais'])
@@ -26,7 +26,7 @@ it('registra, consulta e altera aula com frequência', function () {
 
 it('valida os dados da aula', function () {
     $c = Cenario::criar();
-    comoApi($c->professor);
+    comoApi($c->colega);
 
     $this->postJson("/api/v1/alocacoes/{$c->alocacao->id}/aulas", ['data' => '20/11/2026', 'conteudo' => ''])
         ->assertUnprocessable()->assertJsonValidationErrors(['data', 'conteudo']);
@@ -35,7 +35,7 @@ it('valida os dados da aula', function () {
 it('rejeita frequência de aluno de outra turma', function () {
     $c = Cenario::criar();
     $outra = Cenario::criar();
-    comoApi($c->professor);
+    comoApi($c->colega);
     $aula = (string) Str::uuid();
     $this->postJson("/api/v1/alocacoes/{$c->alocacao->id}/aulas", ['id' => $aula, 'data' => '2026-11-20', 'conteudo' => 'X']);
 
@@ -45,7 +45,7 @@ it('rejeita frequência de aluno de outra turma', function () {
 
 it('cria avaliação e lança notas; versão defasada responde 409 sem sobrescrever', function () {
     $c = Cenario::criar();
-    comoApi($c->professor);
+    comoApi($c->colega);
     $m = $c->matriculas[0]->id;
 
     $av = $this->postJson("/api/v1/alocacoes/{$c->alocacao->id}/avaliacoes", ['titulo' => 'Trabalho', 'data' => '2026-11-21', 'periodo' => 2, 'peso' => 2])
@@ -61,7 +61,7 @@ it('cria avaliação e lança notas; versão defasada responde 409 sem sobrescre
 
 it('calcula o boletim com média ponderada, frequência e situação', function () {
     $c = Cenario::criar(2);
-    comoApi($c->professor);
+    comoApi($c->colega);
     [$m1, $m2] = [$c->matriculas[0]->id, $c->matriculas[1]->id];
 
     $prova2 = $this->postJson("/api/v1/alocacoes/{$c->alocacao->id}/avaliacoes", ['titulo' => 'Prova 2', 'data' => '2026-11-21', 'periodo' => 1, 'peso' => 2])->json('data.id');
@@ -96,10 +96,10 @@ it('lista escolas, disciplinas e alunos da turma com paginação e recursos', fu
 
 it('o snapshot offline traz versões para detecção de conflitos', function () {
     $c = Cenario::criar(1);
-    comoApi($c->professor);
+    comoApi($c->colega);
     $this->putJson("/api/v1/avaliacoes/{$c->avaliacao->id}/notas", ['notas' => [['matricula_id' => $c->matriculas[0]->id, 'valor' => 7]]]);
 
-    $this->getJson('/api/v1/professor/dados')->assertOk()
+    $this->getJson('/api/v1/offline/dados')->assertOk()
         ->assertJsonPath('alocacoes.0.avaliacoes.0.notas.0.versao', 1)
         ->assertJsonStructure(['usuario', 'gerado_em', 'criterios', 'alocacoes' => [['turma', 'disciplina', 'alunos', 'aulas', 'avaliacoes']]]);
 });

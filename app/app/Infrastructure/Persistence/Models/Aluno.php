@@ -53,6 +53,6 @@ class Aluno extends Model
      */
     public function scopeVisiveisPara(Builder $query, User $usuario): Builder
     {
-        return $usuario->ehAdmin() ? $query : $query->where('escola_id', $usuario->escola_id);
+        return $query->where('escola_id', $usuario->escola_id);
     }
 }

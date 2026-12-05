@@ -6,10 +6,10 @@ use App\Http\Controllers\Api\V1\AulaController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\AvaliacaoController;
 use App\Http\Controllers\Api\V1\ConflitoController;
+use App\Http\Controllers\Api\V1\DiarioOfflineController;
 use App\Http\Controllers\Api\V1\DisciplinaController;
 use App\Http\Controllers\Api\V1\EscolaController;
 use App\Http\Controllers\Api\V1\HealthController;
-use App\Http\Controllers\Api\V1\ProfessorController;
 use App\Http\Controllers\Api\V1\SincronizacaoController;
 use App\Http\Controllers\Api\V1\TurmaController;
 use Illuminate\Support\Facades\Route;
@@ -46,7 +46,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('avaliacoes/{avaliacao}/notas', [AvaliacaoController::class, 'notas'])->name('avaliacoes.notas');
         Route::put('avaliacoes/{avaliacao}/notas', [AvaliacaoController::class, 'lancarNotas'])->name('avaliacoes.notas.lancar');
 
-        Route::get('professor/dados', [ProfessorController::class, 'dados'])->name('professor.dados');
+        Route::get('offline/dados', [DiarioOfflineController::class, 'dados'])->name('offline.dados');
         Route::post('sync', SincronizacaoController::class)->middleware('throttle:sync')->name('sync');
 
         Route::get('conflitos', [ConflitoController::class, 'index'])->name('conflitos.index');

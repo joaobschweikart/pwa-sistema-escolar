@@ -53,14 +53,12 @@ class AutenticacaoController extends Controller
     }
 
     /**
-     * Emite o token Bearer usado pela PWA do professor (API e sincronização offline).
+     * Emite o token Bearer usado pelo diário offline (API e sincronização).
      */
     public function tokenPwa(Request $request): JsonResponse
     {
         /** @var User $usuario */
         $usuario = $request->user();
-        abort_unless($usuario->ehProfessor(), 403);
-
         $anterior = $request->session()->get('pwa_token_id');
         if ($anterior !== null) {
             PersonalAccessToken::query()->whereKey($anterior)->where('tokenable_id', $usuario->id)->delete();

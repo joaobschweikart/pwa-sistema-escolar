@@ -14,7 +14,7 @@ function registrarAula(Cenario $c, string $aulaId, string $conteudo, int $versao
 
 it('aula: edição concorrente mais recente vence (last-write-wins)', function () {
     $c = Cenario::criar();
-    comoApi($c->professor);
+    comoApi($c->colega);
     $id = (string) Str::uuid();
 
     registrarAula($c, $id, 'Versão inicial', 0, '2026-11-20T08:00:00-03:00');           // v1
@@ -28,7 +28,7 @@ it('aula: edição concorrente mais recente vence (last-write-wins)', function (
 
 it('aula: edição concorrente mais antiga é descartada (last-write-wins)', function () {
     $c = Cenario::criar();
-    comoApi($c->professor);
+    comoApi($c->colega);
     $id = (string) Str::uuid();
 
     registrarAula($c, $id, 'Versão inicial', 0, '2026-11-20T08:00:00-03:00');
@@ -41,7 +41,7 @@ it('aula: edição concorrente mais antiga é descartada (last-write-wins)', fun
 
 it('frequência: LWW por aluno', function () {
     $c = Cenario::criar(2);
-    comoApi($c->professor);
+    comoApi($c->colega);
     $id = (string) Str::uuid();
     [$m1, $m2] = [$c->matriculas[0]->id, $c->matriculas[1]->id];
     registrarAula($c, $id, 'Aula', 0, '2026-11-20T08:00:00-03:00');
@@ -67,7 +67,7 @@ it('frequência: LWW por aluno', function () {
 
 it('limita ocorrido_em ao relógio do servidor (relógio do dispositivo adiantado)', function () {
     $c = Cenario::criar();
-    comoApi($c->professor);
+    comoApi($c->colega);
     $id = (string) Str::uuid();
 
     registrarAula($c, $id, 'Do futuro', 0, now()->addYear()->toIso8601String());

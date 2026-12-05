@@ -4,48 +4,26 @@ declare(strict_types=1);
 
 namespace App\Domain\Acesso;
 
-use App\Domain\Shared\Papel;
-
 /**
- * Políticas de acesso do domínio (independentes do framework).
- *  - Admin da Secretaria: toda a rede municipal.
- *  - Gestor Escolar: somente a própria escola.
- *  - Professor: somente as turmas/disciplinas às quais está vinculado.
+ * Políticas de acesso do domínio (independentes do framework). Há um único perfil, o gestor, e o acesso é
+ * sempre restrito à escola dele: cadastros, diário, conflitos de nota e auditoria.
  */
 final class RegraAcesso
 {
-    public function podeAdministrarRede(Papel $papel): bool
+    public function podeGerirEscola(?int $escolaDoUsuario, int $escola): bool
     {
-        return $papel === Papel::Admin;
+        return $escolaDoUsuario !== null && $escolaDoUsuario === $escola;
     }
 
-    public function podeGerirEscola(Papel $papel, ?int $escolaDoUsuario, int $escola): bool
+    /** Aula, frequência, avaliações e notas: qualquer gestor da escola da turma. */
+    public function podeRegistrarDiario(?int $escolaDoUsuario, ?int $escolaDaAlocacao): bool
     {
-        return match ($papel) {
-            Papel::Admin => true,
-            Papel::Gestor => $escolaDoUsuario !== null && $escolaDoUsuario === $escola,
-            Papel::Professor => false,
-        };
+        return $escolaDaAlocacao !== null && $this->podeGerirEscola($escolaDoUsuario, $escolaDaAlocacao);
     }
 
-    public function podeConsultarAlocacao(Papel $papel, int $usuarioId, ?int $escolaDoUsuario, int $escolaDaAlocacao, ?int $professorDaAlocacao): bool
+    /** Conflitos de nota são decididos pelo gestor da escola. */
+    public function podeResolverConflito(?int $escolaDoUsuario, int $escolaDoConflito): bool
     {
-        if ($papel === Papel::Professor) {
-            return $professorDaAlocacao === $usuarioId;
-        }
-
-        return $this->podeGerirEscola($papel, $escolaDoUsuario, $escolaDaAlocacao);
-    }
-
-    /** Só o professor vinculado registra aula, frequência e notas. */
-    public function podeRegistrarDiario(Papel $papel, int $usuarioId, ?int $professorDaAlocacao): bool
-    {
-        return $papel === Papel::Professor && $professorDaAlocacao === $usuarioId;
-    }
-
-    /** Conflitos de nota são decididos pelo gestor da escola (ou pela secretaria). */
-    public function podeResolverConflito(Papel $papel, ?int $escolaDoUsuario, int $escolaDoConflito): bool
-    {
-        return $this->podeGerirEscola($papel, $escolaDoUsuario, $escolaDoConflito);
+        return $this->podeGerirEscola($escolaDoUsuario, $escolaDoConflito);
     }
 }

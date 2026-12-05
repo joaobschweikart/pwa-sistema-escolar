@@ -27,13 +27,9 @@ class AuditoriaController extends Controller
     {
         /** @var User $usuario */
         $usuario = $request->user();
-        abort_if($usuario->ehProfessor(), 403);
 
         $registros = AuditoriaNota::query()
-            ->when(! $usuario->ehAdmin(), fn (Builder $q) => $q->whereHas(
-                'avaliacao.alocacao.turma',
-                fn (Builder $t) => $t->where('escola_id', $usuario->escola_id),
-            ))
+            ->whereHas('avaliacao.alocacao.turma', fn (Builder $t) => $t->where('escola_id', $usuario->escola_id))
             ->when($request->filled('avaliacao_id'), fn (Builder $q) => $q->where('avaliacao_id', $request->integer('avaliacao_id')))
             ->when($request->filled('matricula_id'), fn (Builder $q) => $q->where('matricula_id', $request->integer('matricula_id')))
             ->with(['usuario', 'avaliacao', 'matricula.aluno'])

@@ -32,7 +32,7 @@ class ConflitoController extends Controller
             'conflitos' => ConflitoNota::query()
                 ->visiveisPara($usuario)
                 ->where('status', $status)
-                ->with(['avaliacao.alocacao.turma', 'avaliacao.alocacao.disciplina', 'matricula.aluno', 'professor', 'resolvidoPor'])
+                ->with(['avaliacao.alocacao.turma', 'avaliacao.alocacao.disciplina', 'matricula.aluno', 'usuario', 'resolvidoPor'])
                 ->latest()
                 ->paginate(20)
                 ->withQueryString(),

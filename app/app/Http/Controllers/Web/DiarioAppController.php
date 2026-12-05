@@ -6,25 +6,20 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Infrastructure\Persistence\Models\User;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * App shell da PWA do professor. Os dados vêm da API e ficam no IndexedDB,
- * por isso a mesma página abre com ou sem conexão.
+ * Diário (app shell da PWA): aula, frequência e notas das turmas da escola. Os dados vêm da API e ficam
+ * no IndexedDB, por isso a mesma página abre com ou sem conexão.
  */
-class ProfessorAppController extends Controller
+class DiarioAppController extends Controller
 {
-    public function __invoke(Request $request): View|RedirectResponse
+    public function __invoke(Request $request): View
     {
         /** @var User $usuario */
         $usuario = $request->user();
 
-        if (! $usuario->ehProfessor()) {
-            return redirect()->route('painel');
-        }
-
-        return view('professor.app', ['usuario' => $usuario]);
+        return view('diario.app', ['usuario' => $usuario]);
     }
 }

@@ -45,7 +45,7 @@ final readonly class ResolverConflitoNota
             $alocacao = $this->vinculos->alocacaoDaAvaliacao($conflito->avaliacaoId);
             $escola = $alocacao !== null ? $this->vinculos->escolaDaAlocacao($alocacao) : null;
 
-            if ($escola === null || ! $this->regra->podeResolverConflito($usuario->papel, $usuario->escolaId, $escola)) {
+            if ($escola === null || ! $this->regra->podeResolverConflito($usuario->escolaId, $escola)) {
                 throw new AcessoNegado('Somente o gestor da escola pode resolver este conflito.');
             }
 

@@ -14,11 +14,11 @@ final readonly class ConflitoNotaPolicy
 
     public function viewAny(User $user): bool
     {
-        return ! $user->ehProfessor();
+        return true;
     }
 
     public function resolver(User $user, ConflitoNota $conflito): bool
     {
-        return $this->regra->podeResolverConflito($user->papel, $user->escola_id, $conflito->avaliacao->alocacao->turma->escola_id);
+        return $this->regra->podeResolverConflito($user->escola_id, $conflito->avaliacao->alocacao->turma->escola_id);
     }
 }

@@ -55,21 +55,13 @@ class Turma extends Model
     }
 
     /**
-     * Turmas que o usuário pode ver: admin todas; gestor as da escola; professor as vinculadas.
+     * Turmas que o usuário pode ver: as da escola do gestor.
      *
      * @param  Builder<Turma>  $query
      * @return Builder<Turma>
      */
     public function scopeVisiveisPara(Builder $query, User $usuario): Builder
     {
-        if ($usuario->ehAdmin()) {
-            return $query;
-        }
-
-        if ($usuario->ehProfessor()) {
-            return $query->whereHas('alocacoes', fn (Builder $q) => $q->where('professor_id', $usuario->id));
-        }
-
         return $query->where('escola_id', $usuario->escola_id);
     }
 }

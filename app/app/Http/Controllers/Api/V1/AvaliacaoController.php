@@ -33,7 +33,7 @@ class AvaliacaoController extends Controller
         return AvaliacaoResource::collection($alocacao->avaliacoes()->with('notas')->orderBy('data')->get());
     }
 
-    /** Criar avaliação (somente o professor vinculado) */
+    /** Criar avaliação (gestor da escola da turma) */
     public function store(AvaliacaoRequest $request, Alocacao $alocacao): JsonResponse
     {
         $this->authorize('registrarDiario', $alocacao);

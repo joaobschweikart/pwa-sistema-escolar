@@ -21,7 +21,7 @@ class DiarioController extends Controller
         $periodo = $request->integer('periodo') ?: null;
 
         return view('gestao.diario.show', [
-            'alocacao' => $alocacao->load(['turma.escola', 'disciplina', 'professor']),
+            'alocacao' => $alocacao->load(['turma.escola', 'disciplina']),
             'aulas' => $alocacao->aulas()->withCount(['frequencias as presentes_count' => fn ($q) => $q->where('presente', true), 'frequencias'])->orderByDesc('data')->limit(30)->get(),
             'avaliacoes' => $alocacao->avaliacoes()->withCount('notas')->orderBy('data')->get(),
             'boletim' => $boletim->executar($alocacao->id, $periodo),

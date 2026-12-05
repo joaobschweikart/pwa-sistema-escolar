@@ -2,9 +2,6 @@
     <x-cabecalho :titulo="$aluno->exists ? 'Editar aluno' : 'Novo aluno'" subtitulo="Dados pessoais de menores de idade: acesso restrito à escola (LGPD)." />
     <form method="POST" action="{{ $aluno->exists ? route('gestao.alunos.update', $aluno) : route('gestao.alunos.store') }}" class="cartao max-w-2xl space-y-4 p-5">
         @csrf @if ($aluno->exists) @method('PUT') @endif
-        @if (auth()->user()->ehAdmin())
-            <x-selecao nome="escola_id" rotulo="Escola" :valor="$aluno->escola_id" :opcoes="$escolas->pluck('nome', 'id')" obrigatorio />
-        @endif
         <x-campo nome="nome" rotulo="Nome completo" :valor="$aluno->nome" obrigatorio />
         <div class="grid gap-4 sm:grid-cols-2">
             <x-campo nome="codigo" rotulo="Código do aluno" :valor="$aluno->codigo" obrigatorio />

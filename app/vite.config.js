@@ -11,7 +11,7 @@ const revisao = (arquivo) => createHash('md5').update(readFileSync(arquivo)).dig
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/js/professor/app.js'],
+            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/js/diario/app.js'],
             refresh: true,
         }),
         tailwindcss(),
@@ -34,13 +34,13 @@ export default defineConfig({
                 ],
             },
             manifest: {
-                id: '/professor',
+                id: '/diario',
                 name: 'Diário Escolar Municipal',
                 short_name: 'Diário DEM',
                 description: 'Diário de classe, frequência e notas — funciona mesmo sem internet.',
                 lang: 'pt-BR',
                 dir: 'ltr',
-                start_url: '/professor?origem=pwa',
+                start_url: '/diario?origem=pwa',
                 scope: '/',
                 display: 'standalone',
                 orientation: 'any',
@@ -54,7 +54,7 @@ export default defineConfig({
                     { src: '/icons/maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
                 ],
                 shortcuts: [
-                    { name: 'Minhas turmas', url: '/professor?origem=atalho', icons: [{ src: '/icons/pwa-192x192.png', sizes: '192x192' }] },
+                    { name: 'Diário', url: '/diario?origem=atalho', icons: [{ src: '/icons/pwa-192x192.png', sizes: '192x192' }] },
                 ],
             },
             devOptions: { enabled: false },

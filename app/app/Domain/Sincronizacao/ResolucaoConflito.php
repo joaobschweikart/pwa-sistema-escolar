@@ -13,7 +13,7 @@ enum ResolucaoConflito: string
     {
         return match ($this) {
             self::ManterAtual => 'Manter o valor atual',
-            self::AplicarProposto => 'Aplicar o valor proposto pelo professor',
+            self::AplicarProposto => 'Aplicar o valor proposto no lançamento offline',
         };
     }
 }

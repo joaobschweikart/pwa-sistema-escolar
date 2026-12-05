@@ -15,7 +15,7 @@ function lancar(Cenario $c, float $valor, int $versaoBase, int $indice = 0): arr
 
 it('conflito de nota NÃO é aplicado e vai para a fila do gestor', function () {
     $c = Cenario::criar();
-    comoApi($c->professor);
+    comoApi($c->colega);
 
     lancar($c, 6.0, 0);              // v1
     lancar($c, 7.0, 1);              // v2 (ex.: corrigida online)
@@ -34,7 +34,7 @@ it('conflito de nota NÃO é aplicado e vai para a fila do gestor', function () 
 
 it('não gera conflito quando o valor proposto é igual ao atual', function () {
     $c = Cenario::criar();
-    comoApi($c->professor);
+    comoApi($c->colega);
     lancar($c, 6.0, 0);
     lancar($c, 7.0, 1);
 
@@ -44,7 +44,7 @@ it('não gera conflito quando o valor proposto é igual ao atual', function () {
 
 it('gestor resolve aplicando o valor proposto (com auditoria)', function () {
     $c = Cenario::criar();
-    comoApi($c->professor);
+    comoApi($c->colega);
     lancar($c, 6.0, 0);
     lancar($c, 7.0, 1);
     $conflito = lancar($c, 9.0, 1)['dados']['conflito_id'];
@@ -63,7 +63,7 @@ it('gestor resolve aplicando o valor proposto (com auditoria)', function () {
 
 it('gestor resolve mantendo o valor atual', function () {
     $c = Cenario::criar();
-    comoApi($c->professor);
+    comoApi($c->colega);
     lancar($c, 6.0, 0);
     lancar($c, 7.0, 1);
     $conflito = lancar($c, 9.0, 1)['dados']['conflito_id'];
@@ -78,7 +78,7 @@ it('gestor resolve mantendo o valor atual', function () {
 
 it('conflito resolvido não pode ser resolvido de novo', function () {
     $c = Cenario::criar();
-    comoApi($c->professor);
+    comoApi($c->colega);
     lancar($c, 6.0, 0);
     lancar($c, 7.0, 1);
     $conflito = lancar($c, 9.0, 1)['dados']['conflito_id'];
@@ -88,14 +88,12 @@ it('conflito resolvido não pode ser resolvido de novo', function () {
     $this->postJson("/api/v1/conflitos/{$conflito}/resolver", ['resolucao' => 'aplicar_proposto'])->assertNotFound();
 });
 
-it('gestor de outra escola e professor não resolvem o conflito', function () {
+it('gestor de outra escola não resolve o conflito', function () {
     $c = Cenario::criar();
-    comoApi($c->professor);
+    comoApi($c->colega);
     lancar($c, 6.0, 0);
     lancar($c, 7.0, 1);
     $conflito = lancar($c, 9.0, 1)['dados']['conflito_id'];
-
-    $this->postJson("/api/v1/conflitos/{$conflito}/resolver", ['resolucao' => 'aplicar_proposto'])->assertForbidden();
 
     comoApi(User::factory()->gestor()->create());
     $this->postJson("/api/v1/conflitos/{$conflito}/resolver", ['resolucao' => 'aplicar_proposto'])->assertForbidden();
@@ -106,7 +104,7 @@ it('gestor de outra escola e professor não resolvem o conflito', function () {
 
 it('gestor resolve conflito pela tela web', function () {
     $c = Cenario::criar();
-    comoApi($c->professor);
+    comoApi($c->colega);
     lancar($c, 6.0, 0);
     lancar($c, 7.0, 1);
     $conflito = lancar($c, 9.0, 1)['dados']['conflito_id'];

@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace App\Domain\Acesso\Contracts;
 
 /**
- * Consulta os vínculos professor ↔ turma/disciplina (alocações) e matrículas.
+ * Consulta as disciplinas das turmas (alocações), a escola de cada uma e as matrículas.
  */
 interface VinculoRepository
 {
-    public function professorDaAlocacao(int $alocacaoId): ?int;
-
     public function alocacaoDaAula(string $aulaId): ?int;
 
     public function alocacaoDaAvaliacao(int $avaliacaoId): ?int;

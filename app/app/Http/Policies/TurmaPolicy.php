@@ -17,24 +17,20 @@ final readonly class TurmaPolicy
         return true;
     }
 
-    /** Professor vê apenas turmas em que leciona; gestor, as da sua escola. */
+    /** O gestor vê as turmas da sua escola. */
     public function view(User $user, Turma $turma): bool
     {
-        if ($user->ehProfessor()) {
-            return $turma->alocacoes()->where('professor_id', $user->id)->exists();
-        }
-
-        return $this->regra->podeGerirEscola($user->papel, $user->escola_id, $turma->escola_id);
+        return $this->regra->podeGerirEscola($user->escola_id, $turma->escola_id);
     }
 
     public function create(User $user): bool
     {
-        return ! $user->ehProfessor();
+        return true;
     }
 
     public function update(User $user, Turma $turma): bool
     {
-        return $this->regra->podeGerirEscola($user->papel, $user->escola_id, $turma->escola_id);
+        return $this->regra->podeGerirEscola($user->escola_id, $turma->escola_id);
     }
 
     public function delete(User $user, Turma $turma): bool

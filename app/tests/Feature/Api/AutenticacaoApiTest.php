@@ -3,7 +3,7 @@
 use App\Infrastructure\Persistence\Models\User;
 
 it('emite token Bearer com credenciais válidas', function () {
-    $u = User::factory()->professor()->create(['password' => 'segredo123']);
+    $u = User::factory()->create(['password' => 'segredo123']);
 
     $resposta = $this->postJson('/api/v1/auth/token', ['email' => $u->email, 'password' => 'segredo123', 'dispositivo' => 'teste'])
         ->assertCreated()

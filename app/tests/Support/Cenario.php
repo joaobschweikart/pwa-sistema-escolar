@@ -13,7 +13,7 @@ use App\Infrastructure\Persistence\Models\User;
 use Illuminate\Support\Collection;
 
 /**
- * Monta uma escola com turma, alunos matriculados, professor vinculado e avaliação.
+ * Monta uma escola com turma, alunos matriculados, dois gestores e uma disciplina com avaliação.
  */
 final class Cenario
 {
@@ -21,7 +21,8 @@ final class Cenario
 
     public Turma $turma;
 
-    public User $professor;
+    /** Segundo gestor da mesma escola (quem costuma lançar o diário nos testes). */
+    public User $colega;
 
     public User $gestor;
 
@@ -37,12 +38,11 @@ final class Cenario
         $c = new self;
         $c->escola = $escola ?? Escola::factory()->create();
         $c->turma = Turma::factory()->create(['escola_id' => $c->escola->id]);
-        $c->professor = User::factory()->professor($c->escola)->create();
+        $c->colega = User::factory()->gestor($c->escola)->create();
         $c->gestor = User::factory()->gestor($c->escola)->create();
         $c->alocacao = Alocacao::query()->create([
             'turma_id' => $c->turma->id,
             'disciplina_id' => Disciplina::factory()->create()->id,
-            'professor_id' => $c->professor->id,
         ]);
         $c->matriculas = collect(range(1, $alunos))->map(fn (int $i) => Matricula::query()->create([
             'aluno_id' => Aluno::factory()->create(['escola_id' => $c->escola->id])->id,

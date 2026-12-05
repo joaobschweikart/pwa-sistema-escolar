@@ -1,14 +1,14 @@
 import { test, expect } from '@playwright/test';
-import { consultar, aguardarOfflinePronto, ESTADO_PROFESSOR } from './apoio.js';
+import { consultar, aguardarOfflinePronto, ESTADO_GESTOR } from './apoio.js';
 
-test.use({ storageState: ESTADO_PROFESSOR });
+test.use({ storageState: ESTADO_GESTOR });
 
-test('professor registra aula, frequência e nota offline e sincroniza ao voltar a conexão', async ({ page, context }, info) => {
+test('gestor registra aula, frequência e nota offline e sincroniza ao voltar a conexão', async ({ page, context }, info) => {
     const conteudo = `E2E ${info.project.name} ${Date.now()}`;
     const nota = (Math.floor(Math.random() * 90) / 10 + 1).toFixed(1); // 1,0 a 9,9
     const status = page.getByTestId('status-sync');
 
-    await page.goto('/professor');
+    await page.goto('/diario');
     await expect(status).toHaveText('Sincronizado');
     await expect(page.getByTestId('cartao-turma').filter({ hasText: '5º ano A · Matemática' })).toBeVisible();
     await aguardarOfflinePronto(page);
@@ -42,7 +42,7 @@ test('professor registra aula, frequência e nota offline e sincroniza ao voltar
 
     // ---- recarrega a página offline: o app abre a partir do cache ----
     await page.reload();
-    await expect(page.getByTestId('app-professor')).toBeVisible();
+    await expect(page.getByTestId('app-diario')).toBeVisible();
     // a rede está realmente bloqueada (inclusive para o service worker): a página veio do cache
     expect(await page.evaluate(() => fetch('/api/health').then(() => 'rede', () => 'sem-rede'))).toBe('sem-rede');
     expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
@@ -82,12 +82,12 @@ test('professor registra aula, frequência e nota offline e sincroniza ao voltar
 });
 
 test('start_url da PWA abre sem conexão', async ({ page, context }) => {
-    await page.goto('/professor');
+    await page.goto('/diario');
     await expect(page.getByTestId('cartao-turma').first()).toBeVisible();
     await aguardarOfflinePronto(page);
     await context.setOffline(true);
-    await page.goto('/professor?origem=pwa');
-    await expect(page.getByTestId('app-professor')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Minhas turmas' })).toBeVisible();
+    await page.goto('/diario?origem=pwa');
+    await expect(page.getByTestId('app-diario')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Diário' })).toBeVisible();
     await context.setOffline(false);
 });

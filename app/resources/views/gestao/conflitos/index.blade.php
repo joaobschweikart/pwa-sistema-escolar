@@ -25,7 +25,7 @@
                             <dd class="text-xs text-slate-500">versão {{ $c->versao_servidor }}</dd>
                         </div>
                         <div class="rounded-lg bg-marca-50 p-3">
-                            <dt class="text-xs text-slate-500">Proposto por {{ str($c->professor->name)->before(' (') }}</dt>
+                            <dt class="text-xs text-slate-500">Proposto por {{ str($c->usuario->name)->before(' (') }}</dt>
                             <dd class="text-2xl font-bold text-marca-800">{{ number_format($c->valor_proposto, 1, ',', '') }}</dd>
                             <dd class="text-xs text-slate-500">offline em {{ $c->proposto_em->format('d/m H:i') }} (base v{{ $c->versao_base }})</dd>
                         </div>

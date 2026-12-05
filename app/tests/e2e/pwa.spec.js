@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { ESTADO_PROFESSOR } from './apoio.js';
+import { ESTADO_GESTOR } from './apoio.js';
 
-test.use({ storageState: ESTADO_PROFESSOR });
+test.use({ storageState: ESTADO_GESTOR });
 
 test('critérios de instalabilidade: manifest, ícones e service worker', async ({ page, request }) => {
-    await page.goto('/professor');
+    await page.goto('/diario');
 
     const href = await page.locator('link[rel="manifest"]').getAttribute('href');
     const resposta = await request.get(href);
@@ -12,7 +12,7 @@ test('critérios de instalabilidade: manifest, ícones e service worker', async 
     const manifest = await resposta.json();
 
     expect(manifest).toMatchObject({ name: 'Diário Escolar Municipal', short_name: 'Diário DEM', display: 'standalone', scope: '/', lang: 'pt-BR' });
-    expect(manifest.start_url).toContain('/professor');
+    expect(manifest.start_url).toContain('/diario');
     expect(manifest.theme_color).toBeTruthy();
 
     const icones = manifest.icons;
@@ -42,13 +42,14 @@ test('logout limpa o cache e o IndexedDB', async ({ browser }, info) => {
     const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const page = await context.newPage();
     await page.goto('/login');
-    await page.getByLabel('E-mail').fill('professor2@dem.local');
+    await page.getByLabel('E-mail').fill('gestor3@dem.local');
     await page.getByLabel('Senha').fill('dem@2026');
     await page.getByRole('button', { name: 'Entrar' }).click();
-    await page.waitForURL('**/professor');
+    await page.waitForURL('**/painel');
+    await page.goto('/diario');
     await expect(page.getByTestId('status-sync')).toHaveText('Sincronizado');
     await expect(page.getByTestId('cartao-turma').first()).toBeVisible();
-    await page.waitForFunction(async () => Boolean(await caches.match('/professor')), null, { polling: 500 });
+    await page.waitForFunction(async () => Boolean(await caches.match('/diario')), null, { polling: 500 });
 
     expect(await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).toContain('dem-offline');
 
@@ -58,7 +59,7 @@ test('logout limpa o cache e o IndexedDB', async ({ browser }, info) => {
 
     const restante = await page.evaluate(async () => ({
         bancos: (await indexedDB.databases()).map((d) => d.name),
-        shell: Boolean(await caches.match('/professor')),
+        shell: Boolean(await caches.match('/diario')),
     }));
     expect(restante.bancos).not.toContain('dem-offline');
     expect(restante.shell).toBe(false);

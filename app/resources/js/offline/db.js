@@ -1,7 +1,7 @@
 /**
  * pwa.offline — armazenamento local no IndexedDB.
  *  - meta:      token da API, usuário, datas de sincronização
- *  - turmas:    snapshot das turmas/disciplinas do professor (somente as dele)
+ *  - turmas:    snapshot das turmas/disciplinas da escola do usuário
  *  - fila:      lançamentos feitos offline aguardando sincronização
  */
 import { openDB, deleteDB } from 'idb';

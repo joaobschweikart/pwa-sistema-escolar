@@ -4,10 +4,6 @@
         @csrf @if ($alvo->exists) @method('PUT') @endif
         <x-campo nome="name" rotulo="Nome completo" :valor="$alvo->name" autocomplete="name" obrigatorio />
         <x-campo nome="email" rotulo="E-mail" tipo="email" :valor="$alvo->email" obrigatorio />
-        <div class="grid gap-4 sm:grid-cols-2">
-            <x-selecao nome="papel" rotulo="Papel" :valor="$alvo->papel?->value" :opcoes="collect($papeis)->mapWithKeys(fn ($p) => [$p->value => $p->rotulo()])" obrigatorio />
-            <x-selecao nome="escola_id" rotulo="Escola" :valor="$alvo->escola_id" :opcoes="$escolas->pluck('nome', 'id')" vazio="Secretaria (somente admin)" />
-        </div>
         <x-campo nome="matricula_funcional" rotulo="Matrícula funcional" :valor="$alvo->matricula_funcional" />
         <x-campo nome="password" rotulo="{{ $alvo->exists ? 'Nova senha (deixe em branco para manter)' : 'Senha inicial' }}" tipo="password" autocomplete="new-password" ajuda="Mínimo de 8 caracteres, com letras e números." :obrigatorio="! $alvo->exists" />
         <label class="flex min-h-11 items-center gap-3 text-sm">
