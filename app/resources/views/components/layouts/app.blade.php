@@ -28,6 +28,9 @@
                 </a>
             @endforeach
             <a href="{{ url('/docs/api') }}" class="link-nav" target="_blank" rel="noopener"><x-icone nome="codigo" /> Documentação da API</a>
+            <button type="button" x-data x-show="$store.instalacao.disponivel" x-cloak @click="$store.instalacao.instalar()" class="link-nav w-full bg-marca-50 text-marca-800" data-testid="botao-instalar">
+                <x-icone nome="baixar" /> Instalar app
+            </button>
         </nav>
         <div class="border-t border-slate-200 p-3">
             <p class="truncate px-3 text-sm font-semibold">{{ $u->name }}</p>
@@ -42,7 +45,12 @@
     {{-- Barra superior (celular) --}}
     <header class="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur md:hidden">
         <a href="{{ route('painel') }}" class="flex items-center gap-2 font-bold text-marca-800"><img src="/icons/icon.svg" alt="" class="size-8"> Diário DEM</a>
-        <span x-data x-show="!$store.conexao.online" x-cloak class="selo bg-amber-100 text-amber-900">Offline</span>
+        <div class="flex items-center gap-2">
+            <button type="button" x-data x-show="$store.instalacao.disponivel" x-cloak @click="$store.instalacao.instalar()" class="btn-secundario min-h-9 px-3 text-sm" data-testid="botao-instalar-celular">
+                <x-icone nome="baixar" class="size-4" /> Instalar
+            </button>
+            <span x-data x-show="!$store.conexao.online" x-cloak class="selo bg-amber-100 text-amber-900">Offline</span>
+        </div>
     </header>
 
     <div class="com-nav-inferior md:pl-64">

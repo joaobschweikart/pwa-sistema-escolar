@@ -14,9 +14,6 @@
         </nav>
         <span class="selo" :class="statusConexao.classe" x-text="statusConexao.texto" data-testid="status-sync" role="status" aria-live="polite"></span>
         <div class="ml-auto flex items-center gap-1">
-            <button type="button" x-show="promptInstalacao" x-cloak @click="instalar()" class="btn-fantasma px-3" title="Instalar aplicativo">
-                <x-icone nome="baixar" /><span class="hidden sm:inline">Instalar</span>
-            </button>
             <button type="button" @click="sincronizarAgora()" :disabled="!online || sincronizando" class="btn-fantasma px-3" title="Sincronizar agora" data-testid="botao-sincronizar">
                 <x-icone nome="sincronizar" x-bind:class="sincronizando && 'animate-spin'" /><span class="sr-only">Sincronizar agora</span>
             </button>
